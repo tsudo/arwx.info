@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "png-to-ico": "^3.0.2",
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.6"
   },
   "pnpm": {
     "overrides": {
