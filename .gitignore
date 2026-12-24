@@ -17,3 +17,17 @@ package-lock.json
 # OS
 .DS_Store
 Thumbs.db
+
+# Private keys and password stores
+*.pem
+*.key
+*.pfx
+*.p12
+*.ppk
+*.jks
+*.keystore
+*.kdbx
+id_rsa*
+id_ed25519*
+id_ecdsa*
+id_dsa*
