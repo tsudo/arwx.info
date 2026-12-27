@@ -1,5 +1,5 @@
 // The weather page: one place at a time, its alerts, its conditions, its radar.
-import { createWatcher } from './alerts.js';
+import { createWatcher, isEmergency } from './alerts.js';
 
 const RADAR = 'https://radar.weather.gov/ridge/standard/SOUTHMISSVLY';
 const RADAR_MAX_AGE = 5 * 60_000;
@@ -18,7 +18,8 @@ function el(tag, text, className) {
 function clock(ms) {
   const d = new Date(ms);
   const sameDay = d.toDateString() === new Date().toDateString();
-  return d.toLocaleString('en-US', { ...(sameDay ? {} : { weekday: 'short' }), hour: 'numeric', minute: '2-digit' });
+  const thisWeek = Math.abs(ms - Date.now()) < 6 * 86_400_000;
+  return d.toLocaleString('en-US', { ...(sameDay ? {} : thisWeek ? { weekday: 'short' } : { month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' });
 }
 
 /* ── Remembering the place. Storage can be blocked; the page works without it. ── */
@@ -31,51 +32,75 @@ const memory = {
 const box = $('alerts');
 const words = $('alerts-words');
 const meta = $('alerts-meta');
+const note = el('p', '', 'alert-stale');
+const list = el('div');
 let shown = '';
 
-function alertNode(alert, first) {
-  const title = alert.event + (alert.ends ? ` until ${clock(alert.ends)}` : '');
-  const text = [alert.instruction, alert.description].filter(Boolean).join('\n\n') || alert.headline;
-  if (!first) {
-    const more = el('details');
-    more.append(el('summary', title), el('p', text, 'nws-text'));
-    return more;
-  }
-  const node = el('div');
-  node.append(el('h2', title, 'alert-title'), el('p', alert.instruction || alert.headline, 'nws-text'));
-  if (alert.instruction && alert.description) {
-    const more = el('details');
-    more.append(el('summary', 'Read the full text'), el('p', alert.description, 'nws-text'));
-    node.append(more);
-  }
+function titleOf(alert) {
+  const starts = alert.starts > Date.now() ? ` from ${clock(alert.starts)}` : '';
+  const ends = alert.ends ? ` until ${clock(alert.ends)}` : '';
+  return alert.event + starts + ends;
+}
+
+function fold(title, ...texts) {
+  const node = el('details');
+  node.append(el('summary', title), ...texts.filter(Boolean).map((text) => el('p', text, 'nws-text')));
   return node;
 }
 
+function alertNode(alert, first) {
+  const { nwsHeadline, instruction, description, headline } = alert;
+  if (!first) {
+    const title = isEmergency(alert) && nwsHeadline ? `${titleOf(alert)}: ${nwsHeadline}` : titleOf(alert);
+    return fold(title, nwsHeadline, instruction, description || headline);
+  }
+  const node = el('div');
+  node.append(el('h2', titleOf(alert), 'alert-title'));
+  if (nwsHeadline) node.append(el('p', nwsHeadline, 'nws-headline'));
+  if (instruction || !nwsHeadline) node.append(el('p', instruction || headline, 'nws-text'));
+  if (description) node.append(fold('Read the full text', description));
+  return node;
+}
+
+function say(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+  node.hidden = !text;
+}
+
+const NOTES = {
+  confirmed: '',
+  checking: 'Checking again. This is the last alert the National Weather Service sent.',
+  failed: 'Could not reach the National Weather Service just now. This is the last alert it sent.',
+};
+
 function renderAlerts(view, place) {
-  const link = `https://forecast.weather.gov/MapClick.php?lat=${place.lat}&lon=${place.lng}`;
-  $('alerts-link').href = link;
+  $('alerts-link').href = `https://forecast.weather.gov/MapClick.php?lat=${place.lat}&lon=${place.lng}`;
   const isWarning = view.kind === 'alerts' && view.alerts.some((a) => /warning$/i.test(a.event));
   box.dataset.level = view.kind === 'alerts' ? (isWarning ? 'warning' : 'notice') : view.kind;
 
-  // The words are read aloud when they change, so they are touched only when they do.
-  const key = JSON.stringify([view.kind, place.point, view.alerts, view.confirmed]);
-  if (key !== shown) {
-    shown = key;
-    if (view.kind === 'alerts') {
-      const nodes = view.alerts.map((a, i) => alertNode(a, i === 0));
-      if (!view.confirmed) nodes.unshift(el('p', 'Could not reach the National Weather Service just now. This is the last alert it sent.', 'alert-stale'));
-      words.replaceChildren(...nodes);
-    } else if (view.kind === 'none') {
-      words.replaceChildren(el('p', `No NWS alerts at ${place.point}.`));
-    } else if (view.kind === 'unknown') {
-      words.replaceChildren(el('p', `Could not check alerts for ${place.point}. Use weather.gov or a weather radio.`, 'alert-stale'));
-    } else {
-      words.replaceChildren(el('p', `Checking alerts for ${place.point}…`));
+  if (view.kind === 'alerts') {
+    say(note, NOTES[view.status]);
+    // Rebuilt only when the alerts themselves change, so that text someone has
+    // opened stays open and is not read aloud again.
+    const key = JSON.stringify(view.alerts.map((a) => [a, titleOf(a)]));
+    if (key !== shown) {
+      shown = key;
+      list.replaceChildren(...view.alerts.map((a, i) => alertNode(a, i === 0)));
     }
+  } else {
+    if (shown) list.replaceChildren();
+    shown = '';
+    say(note, {
+      none: `No NWS alerts at ${place.point}.`,
+      unknown: `Could not check alerts for ${place.point}. Use weather.gov or a weather radio.`,
+      checking: `Checking alerts for ${place.point}…`,
+    }[view.kind]);
   }
+  note.className = view.kind === 'alerts' || view.kind === 'unknown' ? 'alert-stale' : '';
   const prefix = view.kind === 'alerts' ? `For ${place.point}, as of` : 'As of';
   meta.textContent = view.lastOk ? `${prefix} ${clock(view.lastOk)}. ` : '';
 }
+words.replaceChildren(note, list);
 
 const watcher = createWatcher({
   render: renderAlerts,
@@ -89,8 +114,11 @@ const toF = (c) => (c === null || c === undefined ? null : Math.round((c * 9) / 
 const toMph = (kmh) => (kmh === null || kmh === undefined ? null : Math.round(kmh / 1.609344));
 const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 
+const WEATHER_MAX_AGE = 15 * 60_000;
+const READING_MAX_AGE = 3 * 3_600_000;
+
 async function getJson(url) {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(`NWS ${res.status}`);
   return res.json();
 }
@@ -99,54 +127,88 @@ async function observation(stationsUrl) {
   const station = (await getJson(stationsUrl)).features?.[0];
   if (!station) return null;
   const { properties } = await getJson(`${station.id}/observations/latest`);
+  if (!(Date.now() - Date.parse(properties.timestamp) < READING_MAX_AGE)) return null;
   return { ...properties, station: station.properties?.name };
 }
 
+function showWeather(point, periods, obs, waiting) {
+  const temp = toF(obs?.temperature?.value);
+  $('temp').textContent = temp === null ? `${periods[0].temperature}°` : `${temp}°`;
+  $('sky').textContent = (temp !== null && obs?.textDescription) || periods[0].shortForecast;
+
+  const facts = [];
+  const wind = toMph(obs?.windSpeed?.value);
+  const from = obs?.windDirection?.value;
+  if (wind !== null) facts.push(['Wind', wind === 0 ? 'Calm' : `${typeof from === 'number' ? `${DIRS[Math.round(from / 22.5) % 16]} ` : ''}${wind} mph`]);
+  if (typeof obs?.relativeHumidity?.value === 'number') facts.push(['Humidity', `${Math.round(obs.relativeHumidity.value)}%`]);
+  if (toF(obs?.dewpoint?.value) !== null) facts.push(['Dewpoint', `${toF(obs.dewpoint.value)}°`]);
+  $('facts').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', k), el('dd', v)]));
+  $('source').textContent = temp === null
+    ? `Forecast for ${periods[0].name.toLowerCase()}, NWS ${point.cwa}. ${waiting ? 'Waiting for the current reading.' : 'No current reading nearby.'}`
+    : `Observed at ${obs.station ?? 'the nearest station'}, ${clock(Date.parse(obs.timestamp))}. NWS ${point.cwa}`;
+  $('periods').replaceChildren(...periods.map((p) => {
+    const row = el('li');
+    row.append(el('span', p.name), el('b', `${p.isDaytime ? 'Hi' : 'Lo'} ${p.temperature}°`), el('span', p.shortForecast, 'soft'));
+    return row;
+  }));
+  $('weather-status').hidden = true;
+  $('weather').hidden = false;
+}
+
 let turn = 0;
-async function loadWeather(place) {
+let weatherAt = null; // when the weather on screen was loaded
+let weatherTried = 0;
+async function loadWeather(place, refresh = false) {
   const mine = ++turn;
-  $('weather-status').textContent = 'Loading weather…';
-  $('weather').hidden = true;
-  $('weather-status').hidden = false;
+  weatherTried = Date.now();
+  if (!refresh) {
+    weatherAt = null;
+    $('weather-status').textContent = 'Loading weather…';
+    $('weather').hidden = true;
+    $('weather-status').hidden = false;
+  }
   try {
     const { properties: point } = await getJson(`https://api.weather.gov/points/${place.lat.toFixed(4)},${place.lng.toFixed(4)}`);
-    const [forecast, obs] = await Promise.all([
-      getJson(point.forecast),
-      observation(point.observationStations).catch(() => null),
-    ]);
+    const reading = observation(point.observationStations).catch(() => null);
+    const forecast = await getJson(point.forecast);
+    const periods = forecast.properties.periods.filter((p) => !(Date.parse(p.endTime) <= Date.now())).slice(0, 3);
+    if (!periods.length) throw new Error('no current forecast');
+    // A slow reading must not hold up the forecast.
+    const late = Symbol('late');
+    const obs = await Promise.race([reading, new Promise((r) => setTimeout(r, 3000, late))]);
     if (mine !== turn) return;
-    const periods = forecast.properties.periods.slice(0, 3);
-    const temp = toF(obs?.temperature?.value);
-    $('temp').textContent = temp === null ? `${periods[0].temperature}°` : `${temp}°`;
-    $('sky').textContent = (temp !== null && obs?.textDescription) || periods[0].shortForecast;
-
-    const facts = [];
-    const wind = toMph(obs?.windSpeed?.value);
-    const from = obs?.windDirection?.value;
-    if (wind !== null) facts.push(['Wind', wind === 0 ? 'Calm' : `${typeof from === 'number' ? `${DIRS[Math.round(from / 22.5) % 16]} ` : ''}${wind} mph`]);
-    if (typeof obs?.relativeHumidity?.value === 'number') facts.push(['Humidity', `${Math.round(obs.relativeHumidity.value)}%`]);
-    if (toF(obs?.dewpoint?.value) !== null) facts.push(['Dewpoint', `${toF(obs.dewpoint.value)}°`]);
-    $('facts').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', k), el('dd', v)]));
-    $('source').textContent = temp === null
-      ? `Forecast for ${periods[0].name.toLowerCase()}, NWS ${point.cwa}. No current reading nearby.`
-      : `Observed at ${obs.station ?? 'the nearest station'}, ${clock(Date.parse(obs.timestamp))}. NWS ${point.cwa}`;
-    $('periods').replaceChildren(...periods.map((p) => {
-      const row = el('li');
-      row.append(el('span', p.name), el('b', `${p.isDaytime ? 'Hi' : 'Lo'} ${p.temperature}°`), el('span', p.shortForecast, 'soft'));
-      return row;
-    }));
-    $('weather-status').hidden = true;
-    $('weather').hidden = false;
+    if (obs !== late || !refresh) showWeather(point, periods, obs === late ? null : obs, obs === late);
+    weatherAt = Date.now();
+    if (obs === late) {
+      const slow = await reading;
+      if (mine === turn) showWeather(point, periods, slow, false);
+    }
   } catch {
     if (mine !== turn) return;
-    $('weather-status').textContent = 'Could not load the weather. Check your connection, or use weather.gov.';
+    $('weather-status').textContent = weatherAt
+      ? `Could not refresh the weather. This was loaded at ${clock(weatherAt)}.`
+      : 'Could not load the weather. Check your connection, or use weather.gov.';
+    $('weather-status').hidden = false;
   }
 }
 
+function refreshWeather() {
+  const due = weatherAt === null ? 60_000 : WEATHER_MAX_AGE;
+  const last = weatherAt ?? weatherTried;
+  if (place && Date.now() - last > due && Date.now() - weatherTried > 60_000) loadWeather(place, weatherAt !== null);
+}
+
 /* ── Choosing a place ── */
+const MILE = 1609.344;
+const ROUGH = 1 * MILE; // beyond this, say how rough the position is
+const TOO_ROUGH = 10 * MILE; // beyond this, alerts could be for the wrong county
+const POSITION_MAX_AGE = 5 * 60_000;
+let place = null;
 let search = 0; // a location found late must not replace a place chosen since
+
 function go(next) {
   search++;
+  place = next;
   $('place-name').textContent = next.title;
   watcher.watch(next);
   loadWeather(next);
@@ -159,29 +221,58 @@ function goTo(index) {
   go({ title: `${loc.label} weather`, point: loc.point, lat: loc.lat, lng: loc.lng });
 }
 
-function goHere(fallback) {
+function hereFrom({ coords }) {
+  const rough = coords.accuracy > ROUGH ? `, known to within ${Math.ceil(coords.accuracy / MILE)} miles` : '';
+  return { here: true, foundAt: Date.now(), title: 'Weather at your location', point: `your location${rough}`, lat: coords.latitude, lng: coords.longitude };
+}
+
+const tooRough = ({ coords }) => coords.accuracy > TOO_ROUGH;
+
+/** The place already on screen stays, and stays checked, until a position arrives. */
+function goHere() {
   const mine = ++search;
   const failed = (message) => {
     if (mine !== search) return;
-    if (fallback) goTo(0);
-    select.value = select.dataset.last ?? '0';
-    $('place-message').textContent = fallback ? `${message} Showing ${locations[0].label}.` : message;
+    $('place-message').textContent = `${message} Showing ${place.here ? 'your last known location' : locations[Number(select.dataset.last)].label}.`;
   };
+  select.value = select.dataset.last;
   if (!navigator.geolocation) return failed('This browser cannot share a location.');
   $('place-message').textContent = 'Finding your location…';
+  // The browser's own time limit does not run while its permission question is open.
+  const slow = setTimeout(() => failed('No location yet.'), 12_000);
   navigator.geolocation.getCurrentPosition(
-    ({ coords }) => {
+    (position) => {
+      clearTimeout(slow);
       if (mine !== search) return;
+      if (tooRough(position)) return failed(`Your device only knows your location to within ${Math.ceil(position.coords.accuracy / MILE)} miles. Choose the nearest place.`);
       $('place-message').textContent = '';
       select.querySelector('[value="here"]').hidden = false;
       select.value = 'here';
       select.dataset.last = 'here';
       memory.set('geo');
-      go({ title: 'Weather at your location', point: 'your location', lat: coords.latitude, lng: coords.longitude });
+      go(hereFrom(position));
     },
-    () => failed('Could not get your location. Check the browser’s permission.'),
+    () => { clearTimeout(slow); failed('Could not get your location. Check the browser’s permission.'); },
     { timeout: 10_000 },
   );
+}
+
+/** Someone may be driving with the page open. */
+let locating = 0;
+function refreshPosition() {
+  if (!place?.here || Date.now() - place.foundAt < POSITION_MAX_AGE) return;
+  const from = place;
+  // Until a new position arrives, say when this one was true.
+  from.point = `where you were at ${clock(from.foundAt)}`;
+  watcher.tick();
+  if (Date.now() - locating < 60_000) return;
+  locating = Date.now();
+  navigator.geolocation.getCurrentPosition((position) => {
+    if (place !== from || tooRough(position)) return;
+    place = hereFrom(position);
+    watcher.move(place);
+    loadWeather(place, weatherAt !== null);
+  }, () => {}, { timeout: 10_000, maximumAge: 0 });
 }
 
 select.addEventListener('change', () => {
@@ -208,14 +299,17 @@ loopButton.addEventListener('click', () => {
 });
 
 /* ── Coming back, going away, and time passing ── */
-document.addEventListener('visibilitychange', () => watcher.setHidden(document.hidden));
-window.addEventListener('pageshow', (e) => { if (e.persisted) watcher.setHidden(false); });
-window.addEventListener('online', () => watcher.check());
-setInterval(() => {
-  watcher.tick();
-  if (!document.hidden && Date.now() - radarAt > RADAR_MAX_AGE) drawRadar();
-}, 5000);
+function freshen() {
+  if (document.hidden) return;
+  refreshPosition();
+  refreshWeather();
+  if (Date.now() - radarAt > RADAR_MAX_AGE) drawRadar();
+}
+document.addEventListener('visibilitychange', () => { watcher.setHidden(document.hidden); freshen(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) { watcher.setHidden(false); freshen(); } });
+window.addEventListener('online', () => { watcher.check(); weatherTried = 0; freshen(); });
+setInterval(() => { watcher.tick(); freshen(); }, 5000);
 
 const saved = memory.get();
-if (saved === 'geo') goHere(true);
-else goTo(Number.parseInt(saved ?? '0', 10) || 0);
+goTo(Number.parseInt(saved ?? '0', 10) || 0);
+if (saved === 'geo') goHere();

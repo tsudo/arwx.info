@@ -57,7 +57,7 @@ test('an active warning is shown, confirmed, in the words of the NWS', async () 
   const b = setup(async () => ok(alert()));
   await b.watcher.watch(FAYETTEVILLE);
   assert.equal(b.last().kind, 'alerts');
-  assert.equal(b.last().confirmed, true);
+  assert.equal(b.last().status, 'confirmed');
   assert.equal(b.last().alerts[0].instruction, 'TAKE COVER NOW!');
 });
 
@@ -130,7 +130,7 @@ test('a warning survives failed checks, marked unconfirmed, and goes when it end
   b.net.answer = down;
   await b.pass(20 * MIN);
   assert.equal(b.last().kind, 'alerts');
-  assert.equal(b.last().confirmed, false);
+  assert.equal(b.last().status, 'failed');
   assert.equal(b.last().lastOk, T0);
   await b.pass(11 * MIN);
   assert.equal(b.last().kind, 'unknown');
@@ -223,4 +223,49 @@ test('after stop, nothing more is shown or asked', async () => {
   const [v, c] = [b.views.length, b.calls.length];
   await b.pass(10 * MIN);
   assert.deepEqual([b.views.length, b.calls.length], [v, c]);
+});
+
+test('a tornado emergency leads, and its headline and start time are kept', () => {
+  const list = parseAlerts({ features: [
+    alert({ id: 'plain' }),
+    alert({ id: 'emergency', onset: new Date(T0).toISOString(), parameters: { NWSheadline: ['TORNADO EMERGENCY FOR LITTLE ROCK'] } }),
+  ] });
+  assert.equal(list[0].id, 'emergency');
+  assert.equal(list[0].nwsHeadline, 'TORNADO EMERGENCY FOR LITTLE ROCK');
+  assert.equal(list[0].starts, T0);
+});
+
+test('coming back to an old warning says "checking", not "failed", until the check fails', async () => {
+  const b = setup(async () => ok(alert()));
+  await b.watcher.watch(FAYETTEVILLE);
+  b.watcher.setHidden(true);
+  b.sleep(10 * MIN);
+  let fail;
+  b.net.answer = () => new Promise((_, reject) => { fail = reject; });
+  b.watcher.setHidden(false);
+  assert.deepEqual([b.last().kind, b.last().status], ['alerts', 'checking']);
+  fail(new Error('down'));
+  await b.flush();
+  assert.deepEqual([b.last().kind, b.last().status], ['alerts', 'failed']);
+});
+
+test('moving keeps a warning on screen, unconfirmed, until the new point answers', async () => {
+  const b = setup(async () => ok(alert()));
+  await b.watcher.watch(FAYETTEVILLE);
+  b.net.answer = down;
+  const seen = b.views.length;
+  await b.watcher.move(BENTONVILLE);
+  assert.deepEqual(b.views.slice(seen).map((v) => v.status), ['checking', 'failed']);
+  b.net.answer = async () => ok();
+  await b.watcher.check();
+  assert.deepEqual([b.last().kind, b.last().place], ['none', 'your location']);
+});
+
+test('moving withdraws "none" until the new point answers', async () => {
+  const b = setup(async () => ok());
+  await b.watcher.watch(FAYETTEVILLE);
+  b.net.answer = down;
+  const seen = b.views.length;
+  await b.watcher.move(BENTONVILLE);
+  assert.deepEqual(b.views.slice(seen).map((v) => v.kind), ['checking', 'unknown']);
 });
