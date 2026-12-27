@@ -19,6 +19,7 @@ const E = ops.embeds;
 ---
 
 <BaseLayout
+  iconFont
   title="Ops — ARwx"
   description="Personal severe weather monitoring dashboard."
   noindex={true}
@@ -231,7 +232,7 @@ const E = ops.embeds;
       const FETCH_OPTS = { headers: API_HEADERS, referrerPolicy: 'no-referrer' };
 
       const cToF = (c) => c == null ? null : Math.round(c * 9 / 5 + 32);
-      const mpsToMph = (m) => m == null ? null : Math.round(m * 2.237);
+      const kmhToMph = (kmh) => kmh == null ? null : Math.round(kmh / 1.609344); // NWS observations are in km/h
       const cardinals = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
       const windCardinal = (deg) => deg == null ? '' : cardinals[Math.round(deg / 22.5) % 16];
 
@@ -345,7 +346,7 @@ const E = ops.embeds;
                 if (obsRes.ok) {
                   const obs = (await obsRes.json()).properties;
                   const tempF = cToF(obs.temperature?.value);
-                  const windMph = mpsToMph(obs.windSpeed?.value);
+                  const windMph = kmhToMph(obs.windSpeed?.value);
                   const windDir = windCardinal(obs.windDirection?.value);
                   const humidity = obs.relativeHumidity?.value != null ? Math.round(obs.relativeHumidity.value) : null;
                   const desc = obs.textDescription || '';

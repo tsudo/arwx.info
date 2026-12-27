@@ -1,44 +1,21 @@
 ---
+// Icons from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors.
+// The X mark is from Simple Icons (https://simpleicons.org), CC0.
+import icons from '../content/icons.json';
+
 interface Props {
   name: string;
   size?: number;
 }
 
 const { name, size = 24 } = Astro.props;
-
-const faIcons: Record<string, string> = {
-  'x-twitter': 'fa-brands fa-x-twitter',
-  'radio': 'fa-solid fa-radio',
-  'bell': 'fa-solid fa-bell',
-  'radar': 'fa-solid fa-location-crosshairs',
-  'shield': 'fa-solid fa-shield-halved',
-  'arrow-up-right': 'fa-solid fa-up-right-from-square',
-  'house': 'fa-solid fa-house',
-  'box': 'fa-solid fa-box',
-  'phone': 'fa-solid fa-phone',
-  'map-pin': 'fa-solid fa-location-dot',
-  'alert': 'fa-solid fa-triangle-exclamation',
-  'book': 'fa-solid fa-book',
-  'users': 'fa-solid fa-users',
-  'heart-handshake': 'fa-solid fa-hand-holding-heart',
-  'wrench': 'fa-solid fa-wrench',
-  'smartphone': 'fa-solid fa-mobile-screen',
-  'cloud-lightning': 'fa-solid fa-cloud-bolt',
-  'eye': 'fa-solid fa-eye',
-  'eye-off': 'fa-solid fa-eye-slash',
-  'clipboard': 'fa-solid fa-clipboard',
-  'share': 'fa-solid fa-share-nodes',
-  'megaphone': 'fa-solid fa-bullhorn',
-  'message-circle': 'fa-solid fa-comment',
-  'zap': 'fa-solid fa-bolt',
-  'backpack': 'fa-solid fa-suitcase',
-  'hard-hat': 'fa-solid fa-helmet-safety',
-  'footprints': 'fa-solid fa-shoe-prints',
-  'volume-2': 'fa-solid fa-volume-high',
-  'sparkles': 'fa-solid fa-wand-magic-sparkles',
-};
-
-const faClass = faIcons[name] || 'fa-solid fa-circle-question';
+const X = 'M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z';
+const body = (icons as Record<string, string>)[name];
+if (!body && name !== 'x-twitter') throw new Error(`Unknown icon: ${name}`);
 ---
 
-<i class:list={[faClass, 'icon']} style={`font-size: ${size}px`} aria-hidden="true"></i>
+{name === 'x-twitter' ? (
+  <svg class="icon" width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={X} /></svg>
+) : (
+  <svg class="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={body} />
+)}

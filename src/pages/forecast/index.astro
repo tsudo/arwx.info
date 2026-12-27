@@ -7,6 +7,8 @@ import Icon from '../../components/Icon.astro';
   title="Point Forecast — ARwx.info"
   description="Get a detailed NWS forecast for any location. Click the map or search an address to get started."
 >
+  <link slot="head" rel="preconnect" href="https://api.weather.gov" crossorigin />
+  <link slot="head" rel="preconnect" href="https://a.tile.openstreetmap.org" />
   <div class="hero">
     <h1>Point Forecast</h1>
     <p>Click the map or search an address to get a detailed NWS forecast for that exact location.</p>
@@ -18,11 +20,12 @@ import Icon from '../../components/Icon.astro';
       <input
         type="text"
         id="address-input"
+        aria-label="Address or place name"
         placeholder="Search an address or place name..."
         autocomplete="off"
       />
       <button id="search-btn" type="button">Search</button>
-      <button id="locate-btn" type="button" title="Use my location">
+      <button id="locate-btn" type="button" title="Use my location" aria-label="Use my location">
         <Icon name="radar" size={18} />
       </button>
     </div>
@@ -47,7 +50,7 @@ import Icon from '../../components/Icon.astro';
       <span>Fetching forecast from the National Weather Service...</span>
     </div>
 
-    <div id="error" class="forecast-error" style="display:none;"></div>
+    <div id="error" role="alert" class="forecast-error" style="display:none;"></div>
 
     <div id="forecast-result" class="forecast-result" style="display:none;">
       <!-- Point Forecast Header -->
@@ -82,15 +85,21 @@ import Icon from '../../components/Icon.astro';
     </div>
   </div>
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script is:inline src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // @ts-nocheck
+    import L from 'leaflet';
+    import 'leaflet/dist/leaflet.css';
+    import markerIcon from 'leaflet/dist/images/marker-icon.png';
+    import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
+    import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
-  <script is:inline>
-    document.addEventListener('DOMContentLoaded', () => {
+    delete L.Icon.Default.prototype._getIconUrl;
+    L.Icon.Default.mergeOptions({ iconUrl: markerIcon.src, iconRetinaUrl: markerIcon2x.src, shadowUrl: markerShadow.src });
+
+    {
       const DEFAULT_LAT = 34.75;
       const DEFAULT_LNG = -92.25;
       const DEFAULT_ZOOM = 7;
-      const API_HEADERS = { 'User-Agent': 'arwx.info forecast tool (https://arwx.info)' };
 
       const map = L.map('map').setView([DEFAULT_LAT, DEFAULT_LNG], DEFAULT_ZOOM);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -127,7 +136,7 @@ import Icon from '../../components/Icon.astro';
 
       function cToF(c) { return c !== null ? Math.round(c * 9/5 + 32) : null; }
       function metersToFeet(m) { return m !== null ? Math.round(m * 3.28084) : null; }
-      function mpsToMph(mps) { return mps !== null ? Math.round(mps * 2.237) : null; }
+      function kmhToMph(kmh) { return kmh !== null ? Math.round(kmh / 1.609344) : null; }
       function metersToMiles(m) { return m !== null ? (m / 1609.344).toFixed(1) : null; }
       function pascalsToInHg(pa) { return pa !== null ? (pa / 3386.39).toFixed(2) : null; }
 
@@ -153,8 +162,7 @@ import Icon from '../../components/Icon.astro';
         try {
           // Step 1: Point metadata
           const pointRes = await fetch(
-            `https://api.weather.gov/points/${lat.toFixed(4)},${lng.toFixed(4)}`,
-            { headers: API_HEADERS }
+            `https://api.weather.gov/points/${lat.toFixed(4)},${lng.toFixed(4)}`
           );
 
           if (!pointRes.ok) {
@@ -180,9 +188,9 @@ import Icon from '../../components/Icon.astro';
 
           // Step 2: Fetch forecast + elevation + current conditions in parallel
           const [forecastRes, gridRes, stationsRes] = await Promise.all([
-            fetch(forecastUrl, { headers: API_HEADERS }),
-            fetch(props.forecastGridData, { headers: API_HEADERS }).catch(() => null),
-            fetch(props.observationStations, { headers: API_HEADERS }).catch(() => null)
+            fetch(forecastUrl),
+            fetch(props.forecastGridData).catch(() => null),
+            fetch(props.observationStations).catch(() => null)
           ]);
 
           if (!forecastRes.ok) {
@@ -205,7 +213,7 @@ import Icon from '../../components/Icon.astro';
 
           // Render point header (NWS-style)
           const cityState = locationName ? `${locationName.city}, ${locationName.state}` : 'Selected Location';
-          const updated = new Date(forecastData.properties.updated);
+          const updated = new Date(forecastData.properties.updateTime ?? forecastData.properties.updated);
           const validStart = periods[0]?.startTime ? new Date(periods[0].startTime) : null;
           const validEnd = periods[periods.length - 1]?.endTime ? new Date(periods[periods.length - 1].endTime) : null;
 
@@ -240,7 +248,7 @@ import Icon from '../../components/Icon.astro';
               const stationsData = await stationsRes.json();
               const stationUrl = stationsData.features?.[0]?.id;
               if (stationUrl) {
-                const obsRes = await fetch(`${stationUrl}/observations/latest`, { headers: API_HEADERS });
+                const obsRes = await fetch(`${stationUrl}/observations/latest`);
                 if (obsRes.ok) {
                   const obsData = await obsRes.json();
                   const obs = obsData.properties;
@@ -248,8 +256,8 @@ import Icon from '../../components/Icon.astro';
 
                   const tempF = cToF(obs.temperature?.value);
                   const dewF = cToF(obs.dewpoint?.value);
-                  const humidity = obs.relativeHumidity?.value !== null ? Math.round(obs.relativeHumidity.value) : null;
-                  const windMph = mpsToMph(obs.windSpeed?.value);
+                  const humidity = typeof obs.relativeHumidity?.value === 'number' ? Math.round(obs.relativeHumidity.value) : null;
+                  const windMph = kmhToMph(obs.windSpeed?.value ?? null);
                   const windDir = obs.windDirection?.value;
                   const visMi = metersToMiles(obs.visibility?.value);
                   const pressInHg = pascalsToInHg(obs.barometricPressure?.value);
@@ -358,8 +366,7 @@ import Icon from '../../components/Icon.astro';
 
         try {
           const res = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=us`,
-            { headers: API_HEADERS }
+            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=us`
           );
           const results = await res.json();
           if (!results.length) { showError('Location not found. Try a different search.'); return; }
@@ -396,7 +403,7 @@ import Icon from '../../components/Icon.astro';
           { timeout: 10000 }
         );
       });
-    });
+    }
   </script>
 </BaseLayout>
 
@@ -425,7 +432,6 @@ import Icon from '../../components/Icon.astro';
   .search-bar input {
     flex: 1;
     border: none;
-    outline: none;
     font-family: var(--font-sans);
     font-size: 0.9375rem;
     color: var(--color-text);
@@ -776,7 +782,12 @@ import Icon from '../../components/Icon.astro';
       flex-wrap: wrap;
     }
 
+    .search-bar > .icon {
+      display: none;
+    }
+
     .search-bar input {
+      min-height: 44px;
       flex-basis: 100%;
       order: -1;
     }

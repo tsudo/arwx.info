@@ -1,38 +1,31 @@
-/* ─── Fonts ─── */
-@font-face {
-  font-family: 'Inter';
-  src: url('/fonts/inter-variable.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-  font-style: normal;
-}
-
 /* ─── Custom Properties (Light) ─── */
 :root {
   color-scheme: light dark;
 
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'SF Mono', 'Fira Code', 'Fira Mono', Menlo, Consolas, monospace;
 
   --color-bg: #ffffff;
-  --color-surface: #f8f9fa;
-  --color-border: #e2e4e8;
-  --color-text: #1a1a2e;
-  --color-text-secondary: #4a4a68;
-  --color-text-muted: #6c6c8a;
-  --color-link: #1a5fb4;
-  --color-link-hover: #0d3f80;
-  --color-accent: #2563eb;
-  --color-accent-light: #eff6ff;
-  --color-emergency: #dc2626;
-  --color-emergency-bg: #fef2f2;
-  --color-emergency-border: #fca5a5;
-  --color-warning-bg: #fffbeb;
-  --color-warning-border: #fcd34d;
-  --color-info-bg: #eff6ff;
-  --color-info-border: #93c5fd;
+  --color-page: #f6f8fb;
+  --color-surface: #f0f3f8;
+  --color-border: #d9dfe8;
+  --color-control: #7c889c;
+  --color-text: #142033;
+  --color-text-secondary: #4a5870;
+  --color-text-muted: #566379;
+  --color-link: #1a56b0;
+  --color-link-hover: #103c80;
+  --color-accent: #1a56b0;
+  --color-accent-light: #eaf1fc;
+  --color-emergency: #b3201a;
+  --color-emergency-bg: #fff0ee;
+  --color-emergency-border: #e0938d;
+  --color-warning-bg: #fff8e6;
+  --color-warning-border: #c99a2e;
+  --color-info-bg: #eaf1fc;
+  --color-info-border: #8fb0e0;
 
-  --max-width: 72ch;
+  --max-width: 65rem;
   --header-height: 3.5rem;
   --space-xs: 0.25rem;
   --space-sm: 0.5rem;
@@ -42,30 +35,32 @@
   --space-2xl: 3rem;
   --space-3xl: 4rem;
 
-  --radius: 8px;
+  --radius: 10px;
   --radius-sm: 4px;
 }
 
 /* ─── Dark Mode ─── */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #0f1117;
-    --color-surface: #1a1d25;
-    --color-border: #2d3039;
-    --color-text: #e2e4e8;
-    --color-text-secondary: #a0a4b0;
-    --color-text-muted: #6c7080;
-    --color-link: #60a5fa;
-    --color-link-hover: #93bbfd;
-    --color-accent: #60a5fa;
-    --color-accent-light: #1e293b;
-    --color-emergency: #f87171;
-    --color-emergency-bg: #1c1012;
-    --color-emergency-border: #7f1d1d;
-    --color-warning-bg: #1c1a0e;
-    --color-warning-border: #78350f;
-    --color-info-bg: #0f1729;
-    --color-info-border: #1e3a5f;
+    --color-bg: #161e2a;
+    --color-page: #0e141d;
+    --color-surface: #1d2735;
+    --color-border: #2a3546;
+    --color-control: #73829a;
+    --color-text: #eaf0f8;
+    --color-text-secondary: #aab6c8;
+    --color-text-muted: #a0adc0;
+    --color-link: #8ab8ff;
+    --color-link-hover: #b5d2ff;
+    --color-accent: #8ab8ff;
+    --color-accent-light: #1e2c42;
+    --color-emergency: #ff9a8f;
+    --color-emergency-bg: #341715;
+    --color-emergency-border: #8f3a32;
+    --color-warning-bg: #2b2310;
+    --color-warning-border: #8a6a1f;
+    --color-info-bg: #16243a;
+    --color-info-border: #34527f;
   }
 }
 
@@ -87,10 +82,10 @@ html {
 
 body {
   font-family: var(--font-sans);
-  font-size: 1.125rem;
-  line-height: 1.7;
+  font-size: 1.0625rem;
+  line-height: 1.55;
   color: var(--color-text);
-  background: var(--color-bg);
+  background: var(--color-page);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -104,14 +99,12 @@ p + p {
 main {
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 0 var(--space-lg) var(--space-3xl);
+  padding: 1.75rem var(--space-lg) var(--space-2xl);
 }
 
 /* ─── Hero ─── */
 .hero {
-  padding: var(--space-3xl) 0 var(--space-2xl);
-  border-bottom: 1px solid var(--color-border);
-  margin-bottom: var(--space-2xl);
+  margin-bottom: var(--space-xl);
 }
 
 .hero h1 {
@@ -143,6 +136,37 @@ main {
 
 .section-heading-with-icon h2 {
   margin-bottom: 0;
+}
+
+/* ─── Shared ─── */
+[hidden] {
+  display: none !important;
+}
+
+a {
+  color: var(--color-link);
+  text-underline-offset: 3px;
+}
+
+.icon {
+  flex-shrink: 0;
+  vertical-align: -0.15em;
+}
+
+.panel {
+  padding: 1.25rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.small {
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+.soft {
+  color: var(--color-text-secondary);
 }
 
 /* ─── Spinner ─── */
@@ -181,24 +205,16 @@ input:focus-visible {
     font-size: 1rem;
   }
 
-  .hero {
-    padding: var(--space-2xl) 0 var(--space-xl);
-  }
-
   .hero h1 {
     font-size: 1.625rem;
   }
 
   main {
-    padding: 0 var(--space-md) var(--space-2xl);
+    padding: 1.25rem var(--space-md) var(--space-2xl);
   }
 }
 
 @media (max-width: 480px) {
-  .hero {
-    padding: var(--space-xl) 0 var(--space-lg);
-  }
-
   .hero h1 {
     font-size: 1.375rem;
   }
