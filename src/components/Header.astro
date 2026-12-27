@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import siteData from '../content/site.json';
 const currentPath = Astro.url.pathname;
 const here = (path: string) => (path === '/' ? currentPath === '/' : currentPath.startsWith(path));
 const pages = [
@@ -8,6 +9,7 @@ const pages = [
   ['/prepare/', 'Prepare'],
   ['/disaster-resources/', 'Recover'],
 ];
+const { tv } = siteData.pages.home;
 ---
 
 <header class="site-header">
@@ -20,6 +22,7 @@ const pages = [
       {pages.map(([path, label]) => (
         <a href={path} class:list={[{ active: here(path) }]} aria-current={here(path) ? 'page' : undefined}>{label}</a>
       ))}
+      {tv.live && <a href={tv.url}>TV</a>}
     </nav>
     <a href="https://x.com/arwx" class="social-link" aria-label="Follow ARwx on X" rel="noopener noreferrer" target="_blank">
       <Icon name="x-twitter" size={18} />
@@ -136,5 +139,9 @@ const pages = [
       min-height: 44px;
       justify-content: center;
     }
+  }
+
+  @media (max-width: 350px) {
+    nav a { padding: 0 0.2rem; font-size: 0.875rem; }
   }
 </style>
