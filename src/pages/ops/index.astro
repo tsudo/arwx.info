@@ -229,7 +229,8 @@ const E = ops.embeds;
       let fetchSeq = 0;
 
       // Defense in depth: never send /ops URL as Referer to third-party APIs.
-      const FETCH_OPTS = { headers: API_HEADERS, referrerPolicy: 'no-referrer' };
+      // signal is made anew for each request, so that none can wait for ever.
+      const FETCH_OPTS = { headers: API_HEADERS, referrerPolicy: 'no-referrer', get signal() { return AbortSignal.timeout(15000); } };
 
       const cToF = (c) => c == null ? null : Math.round(c * 9 / 5 + 32);
       const kmhToMph = (kmh) => kmh == null ? null : Math.round(kmh / 1.609344); // NWS observations are in km/h
@@ -536,19 +537,29 @@ const E = ops.embeds;
         'Fire Weather Warning': '🔥', 'Red Flag Warning': '🔥',
       };
 
+      let alertsFrom = ''; // when the list on screen was fetched
       async function loadAlerts() {
         const statusEl = $('ops-alerts-status');
         const listEl = $('ops-alerts-list');
-        statusEl.textContent = 'loading…';
-        clearChildren(listEl);
+        statusEl.textContent = alertsFrom ? `updating… list is from ${alertsFrom}` : 'loading…';
+        // The list stays while a new one is fetched. After a failure it stays with
+        // its time, but "no active alerts" does not outlive the check that found it.
+        const failed = (why) => {
+          if (listEl.querySelector('.ops-alerts-empty')) { clearChildren(listEl); alertsFrom = ''; }
+          statusEl.textContent = alertsFrom ? `could not update (${why}). List is from ${alertsFrom}` : `could not check alerts (${why})`;
+        };
         try {
           const res = await fetch(
-            'https://api.weather.gov/alerts/active?status=actual&message_type=alert',
-            { headers: { 'Accept': 'application/geo+json' }, referrerPolicy: 'no-referrer' }
+            // No message_type filter: most long-lived warnings are updates, not first alerts.
+            'https://api.weather.gov/alerts/active?status=actual',
+            { headers: { 'Accept': 'application/geo+json' }, referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(30000) }
           );
-          if (!res.ok) { statusEl.textContent = `error (${res.status})`; return; }
+          if (!res.ok) { failed(`error ${res.status}`); return; }
           const data = await res.json();
-          const features = Array.isArray(data.features) ? data.features : [];
+          if (!Array.isArray(data.features)) { failed('unexpected answer'); return; }
+          const features = data.features.filter((f) => f.properties?.messageType !== 'Cancel');
+          alertsFrom = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+          clearChildren(listEl);
 
           // Group by event type; collect affected state abbreviations
           const groups = new Map();
@@ -572,7 +583,7 @@ const E = ops.embeds;
           }
 
           if (groups.size === 0) {
-            statusEl.textContent = 'updated';
+            statusEl.textContent = `updated ${alertsFrom}`;
             listEl.appendChild(el('div', { class: 'ops-alerts-empty' },
               'No active Severe or Extreme alerts nationwide right now. ✓'));
             return;
@@ -605,9 +616,9 @@ const E = ops.embeds;
             }
             listEl.appendChild(item);
           }
-          statusEl.textContent = `updated ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-        } catch (_) {
-          statusEl.textContent = 'fetch failed';
+          statusEl.textContent = `updated ${alertsFrom}`;
+        } catch (err) {
+          failed(err.name === 'TimeoutError' ? 'no answer' : 'no connection');
         }
       }
       loadAlerts();
