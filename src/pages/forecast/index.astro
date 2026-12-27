@@ -76,7 +76,7 @@ import Icon from '../../components/Icon.astro';
         <p>
           Forecast data provided by the
           <a href="https://www.weather.gov/" rel="noopener noreferrer" target="_blank">National Weather Service</a>.
-          We &hearts; <a id="nws-office-link" href="https://www.weather.gov/lzk/" rel="noopener noreferrer" target="_blank">NWS <span id="nws-office-id">LZK</span></a>.
+          We &hearts; <a id="nws-office-link" href="https://www.weather.gov/lzk/" rel="noopener noreferrer" target="_blank">NWS LZK</a>.
         </p>
         <p class="nws-attribution-sub">
           Data sourced from <a href="https://www.weather.gov/documentation/services-web-api" rel="noopener noreferrer" target="_blank">api.weather.gov</a> — free, public, no tracking.
@@ -153,7 +153,20 @@ import Icon from '../../components/Icon.astro';
         OUN: 'Norman', FWD: 'Fort Worth', HUN: 'Huntsville', PAH: 'Paducah'
       };
 
+      // Every request has a time limit, body included, so the page cannot wait for ever.
+      const within = (ms, url) => fetch(url, { signal: AbortSignal.timeout(ms) });
+      // Useful but not needed: nothing here may hold up or fail the forecast itself.
+      const extra = async (url) => {
+        try {
+          const res = await within(4000, url);
+          return res.ok ? await res.json() : null;
+        } catch { return null; }
+      };
+      // Only the newest search, click or location may change the page.
+      let turn = 0;
+
       async function fetchForecast(lat, lng) {
+        const mine = ++turn;
         clearError();
         forecastResult.style.display = 'none';
         loading.style.display = 'flex';
@@ -161,9 +174,8 @@ import Icon from '../../components/Icon.astro';
 
         try {
           // Step 1: Point metadata
-          const pointRes = await fetch(
-            `https://api.weather.gov/points/${lat.toFixed(4)},${lng.toFixed(4)}`
-          );
+          const pointRes = await within(15000, `https://api.weather.gov/points/${lat.toFixed(4)},${lng.toFixed(4)}`);
+          if (mine !== turn) return;
 
           if (!pointRes.ok) {
             showError(pointRes.status === 404
@@ -173,6 +185,7 @@ import Icon from '../../components/Icon.astro';
           }
 
           const pointData = await pointRes.json();
+          if (mine !== turn) return;
           const props = pointData.properties;
           const forecastUrl = props.forecast;
           const locationName = props.relativeLocation?.properties;
@@ -181,17 +194,17 @@ import Icon from '../../components/Icon.astro';
           const astro = props.astronomicalData;
 
           // Update NWS office attribution
-          $('nws-office-id').textContent = officeId;
           const officeName = officeNames[officeId] || officeId;
           $('nws-office-link').href = `https://www.weather.gov/${officeId.toLowerCase()}/`;
           $('nws-office-link').innerHTML = `NWS ${officeName} (${officeId})`;
 
           // Step 2: Fetch forecast + elevation + current conditions in parallel
-          const [forecastRes, gridRes, stationsRes] = await Promise.all([
-            fetch(forecastUrl),
-            fetch(props.forecastGridData).catch(() => null),
-            fetch(props.observationStations).catch(() => null)
+          const [forecastRes, gridData, stationsData] = await Promise.all([
+            within(15000, forecastUrl),
+            extra(props.forecastGridData),
+            extra(props.observationStations)
           ]);
+          if (mine !== turn) return;
 
           if (!forecastRes.ok) {
             showError(`Could not fetch forecast (${forecastRes.status}). Try again.`);
@@ -199,12 +212,14 @@ import Icon from '../../components/Icon.astro';
           }
 
           const forecastData = await forecastRes.json();
+          const stationUrl = stationsData?.features?.[0]?.id;
+          const obsData = stationUrl ? await extra(`${stationUrl}/observations/latest`) : null;
+          if (mine !== turn) return;
           const periods = forecastData.properties.periods;
 
           // Get elevation from grid data
           let elevationFt = null;
-          if (gridRes && gridRes.ok) {
-            const gridData = await gridRes.json();
+          if (gridData) {
             const elevM = gridData.properties?.elevation?.value;
             if (elevM !== null && elevM !== undefined) {
               elevationFt = metersToFeet(elevM);
@@ -243,50 +258,45 @@ import Icon from '../../components/Icon.astro';
           const conditionsEl = $('current-conditions');
           conditionsEl.style.display = 'none';
 
-          if (stationsRes && stationsRes.ok) {
+          if (obsData) {
             try {
-              const stationsData = await stationsRes.json();
-              const stationUrl = stationsData.features?.[0]?.id;
-              if (stationUrl) {
-                const obsRes = await fetch(`${stationUrl}/observations/latest`);
-                if (obsRes.ok) {
-                  const obsData = await obsRes.json();
-                  const obs = obsData.properties;
-                  const stationName = stationsData.features[0].properties?.name || 'Nearest Station';
+              const obs = obsData.properties;
+              const stationName = stationsData.features[0].properties?.name || 'Nearest Station';
 
-                  const tempF = cToF(obs.temperature?.value);
-                  const dewF = cToF(obs.dewpoint?.value);
-                  const humidity = typeof obs.relativeHumidity?.value === 'number' ? Math.round(obs.relativeHumidity.value) : null;
-                  const windMph = kmhToMph(obs.windSpeed?.value ?? null);
-                  const windDir = obs.windDirection?.value;
-                  const visMi = metersToMiles(obs.visibility?.value);
-                  const pressInHg = pascalsToInHg(obs.barometricPressure?.value);
-                  const desc = obs.textDescription;
-                  const obsTime = obs.timestamp ? new Date(obs.timestamp) : null;
+              const tempF = cToF(obs.temperature?.value);
+              const dewF = cToF(obs.dewpoint?.value);
+              const humidity = typeof obs.relativeHumidity?.value === 'number' ? Math.round(obs.relativeHumidity.value) : null;
+              const windMph = kmhToMph(obs.windSpeed?.value ?? null);
+              const windDir = obs.windDirection?.value;
+              const visMi = metersToMiles(obs.visibility?.value);
+              const pressInHg = pascalsToInHg(obs.barometricPressure?.value);
+              const desc = obs.textDescription;
+              const obsTime = obs.timestamp ? new Date(obs.timestamp) : null;
 
-                  // Wind direction to cardinal
-                  const cardinals = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-                  const windCard = windDir !== null ? cardinals[Math.round(windDir / 22.5) % 16] : '';
-                  const windStr = windMph !== null ? (windMph === 0 ? 'Calm' : `${windCard} ${windMph} mph`) : null;
+              // Wind direction to cardinal
+              const cardinals = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+              const windCard = windDir !== null ? cardinals[Math.round(windDir / 22.5) % 16] : '';
+              const windStr = windMph !== null ? (windMph === 0 ? 'Calm' : `${windCard} ${windMph} mph`) : null;
 
-                  let condHtml = `<h3>Current Conditions \u2014 ${stationName}</h3><div class="conditions-grid">`;
-                  if (desc) condHtml += `<div class="cond-item"><span class="cond-label">Conditions</span><span class="cond-value">${desc}</span></div>`;
-                  if (tempF !== null) condHtml += `<div class="cond-item"><span class="cond-label">Temperature</span><span class="cond-value cond-temp">${tempF}\u00B0F</span></div>`;
-                  if (dewF !== null) condHtml += `<div class="cond-item"><span class="cond-label">Dewpoint</span><span class="cond-value">${dewF}\u00B0F</span></div>`;
-                  if (humidity !== null) condHtml += `<div class="cond-item"><span class="cond-label">Humidity</span><span class="cond-value">${humidity}%</span></div>`;
-                  if (windStr) condHtml += `<div class="cond-item"><span class="cond-label">Wind</span><span class="cond-value">${windStr}</span></div>`;
-                  if (visMi !== null) condHtml += `<div class="cond-item"><span class="cond-label">Visibility</span><span class="cond-value">${visMi} mi</span></div>`;
-                  if (pressInHg !== null) condHtml += `<div class="cond-item"><span class="cond-label">Barometer</span><span class="cond-value">${pressInHg} inHg</span></div>`;
-                  condHtml += '</div>';
-                  if (obsTime) condHtml += `<p class="conditions-time">Observed: ${obsTime.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}</p>`;
+              let condHtml = `<h3>Current Conditions \u2014 ${stationName}</h3><div class="conditions-grid">`;
+              if (desc) condHtml += `<div class="cond-item"><span class="cond-label">Conditions</span><span class="cond-value">${desc}</span></div>`;
+              if (tempF !== null) condHtml += `<div class="cond-item"><span class="cond-label">Temperature</span><span class="cond-value cond-temp">${tempF}\u00B0F</span></div>`;
+              if (dewF !== null) condHtml += `<div class="cond-item"><span class="cond-label">Dewpoint</span><span class="cond-value">${dewF}\u00B0F</span></div>`;
+              if (humidity !== null) condHtml += `<div class="cond-item"><span class="cond-label">Humidity</span><span class="cond-value">${humidity}%</span></div>`;
+              if (windStr) condHtml += `<div class="cond-item"><span class="cond-label">Wind</span><span class="cond-value">${windStr}</span></div>`;
+              if (visMi !== null) condHtml += `<div class="cond-item"><span class="cond-label">Visibility</span><span class="cond-value">${visMi} mi</span></div>`;
+              if (pressInHg !== null) condHtml += `<div class="cond-item"><span class="cond-label">Barometer</span><span class="cond-value">${pressInHg} inHg</span></div>`;
+              condHtml += '</div>';
+              if (obsTime) condHtml += `<p class="conditions-time">Observed: ${obsTime.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}</p>`;
 
-                  conditionsEl.innerHTML = condHtml;
-                  conditionsEl.style.display = 'block';
-                }
-              }
+              conditionsEl.innerHTML = condHtml;
+              conditionsEl.style.display = 'block';
             } catch (e) {
               // Non-critical — just skip current conditions
             }
+          } else {
+            conditionsEl.innerHTML = '<p class="conditions-time">Current conditions are not available right now.</p>';
+            conditionsEl.style.display = 'block';
           }
 
           // Build text forecast for copying
@@ -322,7 +332,10 @@ import Icon from '../../components/Icon.astro';
           forecastResult.style.display = 'block';
 
         } catch (err) {
-          showError('Network error. Check your connection and try again.');
+          if (mine !== turn) return;
+          showError(err.name === 'TimeoutError'
+            ? 'The National Weather Service is slow to answer right now. Try again, or use the weather.gov link above.'
+            : 'Network error. Check your connection and try again.');
         }
       }
 
@@ -360,21 +373,22 @@ import Icon from '../../components/Icon.astro';
       async function searchAddress() {
         const query = addressInput.value.trim();
         if (!query) return;
+        const mine = ++turn;
         clearError();
         loading.style.display = 'flex';
         forecastResult.style.display = 'none';
 
         try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=us`
-          );
+          const res = await within(12000, `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=us`);
           const results = await res.json();
+          if (mine !== turn) return;
           if (!results.length) { showError('Location not found. Try a different search.'); return; }
           const lat = parseFloat(results[0].lat);
           const lng = parseFloat(results[0].lon);
           setMarker(lat, lng);
           fetchForecast(lat, lng);
         } catch (err) {
+          if (mine !== turn) return;
           showError('Search failed. Check your connection and try again.');
         }
       }
@@ -395,11 +409,14 @@ import Icon from '../../components/Icon.astro';
       // Geolocation
       $('locate-btn').addEventListener('click', () => {
         if (!navigator.geolocation) { showError('Geolocation is not supported by your browser.'); return; }
+        const mine = ++turn;
         clearError();
         loading.style.display = 'flex';
+        // The browser's own limit does not run while its permission question is open.
+        const slow = setTimeout(() => { if (mine === turn) showError('No location yet. Answer the browser\u2019s question, or search for a place.'); }, 12000);
         navigator.geolocation.getCurrentPosition(
-          (pos) => { setMarker(pos.coords.latitude, pos.coords.longitude); fetchForecast(pos.coords.latitude, pos.coords.longitude); },
-          () => { showError('Could not get your location. Check browser permissions.'); },
+          (pos) => { clearTimeout(slow); if (mine !== turn) return; setMarker(pos.coords.latitude, pos.coords.longitude); fetchForecast(pos.coords.latitude, pos.coords.longitude); },
+          () => { clearTimeout(slow); if (mine === turn) showError('Could not get your location. Check browser permissions.'); },
           { timeout: 10000 }
         );
       });
