@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createWatcher, parseAlerts, alertsUrl, POLL_MS, FRESH_MS, TIMEOUT_MS } from '../src/scripts/alerts.js';
+import { createWatcher, parseAlerts, emergencyOf, alertsUrl, POLL_MS, FRESH_MS, TIMEOUT_MS } from '../src/scripts/alerts.js';
 
 const T0 = Date.parse('2026-04-01T08:00:00Z');
 const MIN = 60_000;
@@ -268,4 +268,36 @@ test('moving withdraws "none" until the new point answers', async () => {
   const seen = b.views.length;
   await b.watcher.move(BENTONVILLE);
   assert.deepEqual(b.views.slice(seen).map((v) => v.kind), ['checking', 'unknown']);
+});
+
+test('coming back after a failed check does not revive an earlier "none"', async () => {
+  const b = setup(async () => ok());
+  await b.watcher.watch(FAYETTEVILLE);
+  b.net.answer = down;
+  await b.pass(POLL_MS + 1);
+  assert.equal(b.last().kind, 'unknown');
+  b.watcher.setHidden(true);
+  b.net.answer = () => new Promise(() => {});
+  const seen = b.views.length;
+  b.watcher.setHidden(false);
+  b.watcher.tick();
+  assert.deepEqual([...new Set(b.views.slice(seen).map((v) => v.kind))], ['checking']);
+});
+
+test('after moving, a kept warning still names the place it was checked for', async () => {
+  const b = setup(async () => ok(alert()));
+  await b.watcher.watch(FAYETTEVILLE);
+  b.net.answer = down;
+  await b.watcher.move(BENTONVILLE);
+  assert.equal(b.last().checked, FAYETTEVILLE);
+  b.net.answer = async () => ok(alert());
+  await b.watcher.check();
+  assert.equal(b.last().checked, BENTONVILLE);
+});
+
+test('an emergency is found in the headline or the text, even across a line break', () => {
+  const of = (o) => emergencyOf(parseAlerts({ features: [alert(o)] })[0]);
+  assert.equal(of({ description: '...TORNADO\nEMERGENCY for Little Rock...' }), 'Tornado Emergency');
+  assert.equal(of({ event: 'Flash Flood Warning', parameters: { NWSheadline: ['FLASH FLOOD EMERGENCY FOR BENTON'] } }), 'Flash Flood Emergency');
+  assert.equal(of({}), '');
 });

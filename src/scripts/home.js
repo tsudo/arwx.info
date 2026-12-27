@@ -1,5 +1,5 @@
 // The weather page: one place at a time, its alerts, its conditions, its radar.
-import { createWatcher, isEmergency } from './alerts.js';
+import { createWatcher, emergencyOf } from './alerts.js';
 
 const RADAR = 'https://radar.weather.gov/ridge/standard/SOUTHMISSVLY';
 const RADAR_MAX_AGE = 5 * 60_000;
@@ -39,7 +39,8 @@ let shown = '';
 function titleOf(alert) {
   const starts = alert.starts > Date.now() ? ` from ${clock(alert.starts)}` : '';
   const ends = alert.ends ? ` until ${clock(alert.ends)}` : '';
-  return alert.event + starts + ends;
+  const emergency = emergencyOf(alert);
+  return alert.event + starts + ends + (emergency && `: ${emergency}`);
 }
 
 function fold(title, ...texts) {
@@ -50,10 +51,7 @@ function fold(title, ...texts) {
 
 function alertNode(alert, first) {
   const { nwsHeadline, instruction, description, headline } = alert;
-  if (!first) {
-    const title = isEmergency(alert) && nwsHeadline ? `${titleOf(alert)}: ${nwsHeadline}` : titleOf(alert);
-    return fold(title, nwsHeadline, instruction, description || headline);
-  }
+  if (!first) return fold(titleOf(alert), nwsHeadline, instruction, description || headline);
   const node = el('div');
   node.append(el('h2', titleOf(alert), 'alert-title'));
   if (nwsHeadline) node.append(el('p', nwsHeadline, 'nws-headline'));
@@ -67,6 +65,10 @@ function say(node, text) {
   node.hidden = !text;
 }
 
+const MOVED = {
+  checking: 'Checking your new location. This alert is from the last place checked.',
+  failed: 'Could not check your new location. This alert is from the last place checked. Use weather.gov or a weather radio.',
+};
 const NOTES = {
   confirmed: '',
   checking: 'Checking again. This is the last alert the National Weather Service sent.',
@@ -79,7 +81,7 @@ function renderAlerts(view, place) {
   box.dataset.level = view.kind === 'alerts' ? (isWarning ? 'warning' : 'notice') : view.kind;
 
   if (view.kind === 'alerts') {
-    say(note, NOTES[view.status]);
+    say(note, (view.checked === place ? NOTES : MOVED)[view.status]);
     // Rebuilt only when the alerts themselves change, so that text someone has
     // opened stays open and is not read aloud again.
     const key = JSON.stringify(view.alerts.map((a) => [a, titleOf(a)]));
@@ -97,7 +99,7 @@ function renderAlerts(view, place) {
     }[view.kind]);
   }
   note.className = view.kind === 'alerts' || view.kind === 'unknown' ? 'alert-stale' : '';
-  const prefix = view.kind === 'alerts' ? `For ${place.point}, as of` : 'As of';
+  const prefix = view.kind === 'alerts' ? `For ${view.checked.point}, as of` : 'As of';
   meta.textContent = view.lastOk ? `${prefix} ${clock(view.lastOk)}. ` : '';
 }
 words.replaceChildren(note, list);
@@ -261,18 +263,21 @@ function goHere() {
 let locating = 0;
 function refreshPosition() {
   if (!place?.here || Date.now() - place.foundAt < POSITION_MAX_AGE) return;
-  const from = place;
-  // Until a new position arrives, say when this one was true.
-  from.point = `where you were at ${clock(from.foundAt)}`;
-  watcher.tick();
   if (Date.now() - locating < 60_000) return;
   locating = Date.now();
+  const from = place;
+  const old = () => { from.point = `your location as of ${clock(from.foundAt)}`; watcher.tick(); };
+  // If no new position comes soon, say when this one was true.
+  const slow = setTimeout(old, 5000);
   navigator.geolocation.getCurrentPosition((position) => {
-    if (place !== from || tooRough(position)) return;
+    clearTimeout(slow);
+    if (place !== from) return;
+    old();
+    if (tooRough(position)) return;
     place = hereFrom(position);
     watcher.move(place);
     loadWeather(place, weatherAt !== null);
-  }, () => {}, { timeout: 10_000, maximumAge: 0 });
+  }, () => { clearTimeout(slow); old(); }, { timeout: 10_000, maximumAge: 0 });
 }
 
 select.addEventListener('change', () => {

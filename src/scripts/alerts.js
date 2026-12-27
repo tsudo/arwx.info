@@ -18,10 +18,14 @@ const rankIn = (list, test) => {
 };
 
 /** The NWS marks its gravest warnings only in the headline or the text. */
-export const isEmergency = (alert) => /\b(tornado|flash flood) emergency\b/i.test(`${alert.nwsHeadline} ${alert.description}`);
+export function emergencyOf(alert) {
+  const [, kind] = /\b(tornado|flash\s+flood)\s+emergency\b/i.exec(`${alert.nwsHeadline} ${alert.description}`) ?? [];
+  if (!kind) return '';
+  return /tornado/i.test(kind) ? 'Tornado Emergency' : 'Flash Flood Emergency';
+}
 
 function rank(alert) {
-  const tornado = (/^tornado warning$/i.test(alert.event) ? 0 : 2) - (isEmergency(alert) ? 1 : 0);
+  const tornado = (/^tornado warning$/i.test(alert.event) ? 0 : 2) - (emergencyOf(alert) ? 1 : 0);
   return [tornado, rankIn(KIND, (k) => k.test(alert.event)), rankIn(SEVERITY, (s) => s === alert.severity)];
 }
 
@@ -69,19 +73,20 @@ export function isOver(alert, now) {
  *   unknown   the last check failed
  *   none      the NWS answered recently: nothing active at this point
  *   alerts    alerts to show. status: confirmed; checking (too old, or the visitor
- *             moved, and a new check is under way); failed (the last check failed)
+ *             moved, and a new check is under way); failed (the last check failed).
+ *             checked is the place the alerts are for, which may be one just left
  */
 export function viewOf(state, now) {
-  const { alerts, lastOk, failed, hidden, moved } = state;
+  const { alerts, lastOk, failed, hidden, unsure, checked } = state;
   const age = lastOk === null ? Infinity : now - lastOk;
-  const fresh = !moved && age >= 0 && age < FRESH_MS;
+  const fresh = !unsure && age >= 0 && age < FRESH_MS;
 
   if (alerts.length) {
     // The NWS decides what is active. The visitor's own clock is trusted to
     // retire an alert only when the NWS cannot be reached.
-    if (fresh && !failed) return { kind: 'alerts', alerts, status: 'confirmed', lastOk };
+    if (fresh && !failed) return { kind: 'alerts', alerts, status: 'confirmed', lastOk, checked };
     const kept = alerts.filter((a) => !isOver(a, now));
-    if (kept.length) return { kind: 'alerts', alerts: kept, status: failed ? 'failed' : 'checking', lastOk };
+    if (kept.length) return { kind: 'alerts', alerts: kept, status: failed ? 'failed' : 'checking', lastOk, checked };
   }
   if (failed) return { kind: 'unknown' };
   if (!fresh || hidden || alerts.length) return { kind: 'checking' };
@@ -100,8 +105,9 @@ export function createWatcher({ render, fetch, now = Date.now, setTimeout, clear
   let abort = null;
   let state = blank();
 
+  // unsure: the last good answer may not hold for here and now, so it cannot support "none"
   function blank() {
-    return { alerts: [], lastOk: null, failed: false, hidden: false, moved: false };
+    return { alerts: [], lastOk: null, failed: false, hidden: false, unsure: false, checked: null };
   }
 
   const show = () => place && render(viewOf(state, now()), place);
@@ -132,7 +138,7 @@ export function createWatcher({ render, fetch, now = Date.now, setTimeout, clear
       })();
       const alerts = await Promise.race([answer, timeout]);
       if (mine !== turn) return;
-      state = { ...state, alerts, lastOk: now(), failed: false, moved: false };
+      state = { ...state, alerts, lastOk: now(), failed: false, unsure: false, checked: place };
     } catch {
       if (mine !== turn) return;
       state = { ...state, failed: true };
@@ -153,7 +159,7 @@ export function createWatcher({ render, fetch, now = Date.now, setTimeout, clear
     /** The same visitor, a little further on: a warning on screen stays until the new point is checked. */
     move(next) {
       place = next;
-      state = { ...state, moved: true, failed: false };
+      state = { ...state, unsure: true, failed: false };
       show();
       return check();
     },
@@ -167,8 +173,10 @@ export function createWatcher({ render, fetch, now = Date.now, setTimeout, clear
     /** Call often: it retires what has become too old, even when no answer arrives. */
     tick: show,
     setHidden(hidden) {
-      // Coming back starts a new check, so an earlier failure no longer describes now.
-      state = { ...state, hidden, failed: hidden && state.failed };
+      // Coming back starts a new check. An earlier failure no longer describes now,
+      // but nor does the good answer from before it.
+      if (!hidden && state.failed) state = { ...state, failed: false, unsure: true };
+      state = { ...state, hidden };
       show();
       return hidden ? undefined : check();
     },
