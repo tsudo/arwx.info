@@ -319,6 +319,7 @@ const E = ops.embeds;
 
           if (!fcRes.ok) { showError(`Could not fetch forecast (${fcRes.status}).`); return; }
           const fcJson = await fcRes.json();
+          if (isStale()) return;
           const periods = fcJson?.properties?.periods;
           if (!Array.isArray(periods) || periods.length === 0) {
             showError('NWS returned no forecast periods for this location.');
@@ -346,6 +347,7 @@ const E = ops.embeds;
                 if (isStale()) return;
                 if (obsRes.ok) {
                   const obs = (await obsRes.json()).properties;
+                  if (isStale()) return;
                   const tempF = cToF(obs.temperature?.value);
                   const windMph = kmhToMph(obs.windSpeed?.value);
                   const windDir = windCardinal(obs.windDirection?.value);
@@ -373,6 +375,7 @@ const E = ops.embeds;
               }
             } catch (_) { /* current conditions are nice-to-have */ }
           }
+          if (isStale()) return;
 
           // Forecast: days 1-4 (periods 0-7) full-size cards; periods 8+ compact rows.
           const periodsEl = $('ops-fc-periods');
@@ -416,8 +419,9 @@ const E = ops.embeds;
 
           $('ops-fc-loading').style.display = 'none';
           $('ops-fc-result').style.display = 'block';
-        } catch (_) {
-          showError('Network error fetching NWS data.');
+        } catch (err) {
+          if (isStale()) return; // an abandoned lookup must not replace the current one
+          showError(err.name === 'TimeoutError' ? 'The National Weather Service is slow to answer right now. Try again.' : 'Network error fetching NWS data.');
         }
       }
 
@@ -504,14 +508,16 @@ const E = ops.embeds;
         );
       });
 
+      // Show the default place at once: the browser's location question may never be
+      // answered. A position replaces it only if no other place was chosen meanwhile.
+      setLocation(opsDefault.lat, opsDefault.lon, opsDefault.name, '');
+      const first = fetchSeq;
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
-          (pos) => setLocation(pos.coords.latitude, pos.coords.longitude, 'My location', ''),
-          () => setLocation(opsDefault.lat, opsDefault.lon, opsDefault.name, ''),
+          (pos) => { if (fetchSeq === first) setLocation(pos.coords.latitude, pos.coords.longitude, 'My location', ''); },
+          () => {},
           { timeout: 5000, maximumAge: 300000 }
         );
-      } else {
-        setLocation(opsDefault.lat, opsDefault.lon, opsDefault.name, '');
       }
 
       // ─── Live NWS active alerts panel ───
@@ -537,16 +543,27 @@ const E = ops.embeds;
         'Fire Weather Warning': '🔥', 'Red Flag Warning': '🔥',
       };
 
-      let alertsFrom = ''; // when the list on screen was fetched
+      let alertsAt = 0; // when the list on screen was fetched, 0 for no list
+      let alertsSeq = 0;
+      const alertsTime = () => {
+        const at = new Date(alertsAt);
+        const today = at.toDateString() === new Date(Date.now()).toDateString();
+        return at.toLocaleString('en-US', { ...(today ? {} : { weekday: 'short', month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' });
+      };
       async function loadAlerts() {
+        const mine = ++alertsSeq;
         const statusEl = $('ops-alerts-status');
         const listEl = $('ops-alerts-list');
-        statusEl.textContent = alertsFrom ? `updating… list is from ${alertsFrom}` : 'loading…';
-        // The list stays while a new one is fetched. After a failure it stays with
-        // its time, but "no active alerts" does not outlive the check that found it.
+        // The list stays, with its time, while a new one is fetched or cannot be, but not
+        // past an hour. "No active alerts" goes as soon as a check fails or is overdue.
+        const drop = () => { clearChildren(listEl); alertsAt = 0; };
+        const age = Date.now() - alertsAt;
+        if (age > 60 * 60000 || (age > 6 * 60000 && listEl.querySelector('.ops-alerts-empty'))) drop();
+        statusEl.textContent = alertsAt ? `updating… list is from ${alertsTime()}` : 'loading…';
         const failed = (why) => {
-          if (listEl.querySelector('.ops-alerts-empty')) { clearChildren(listEl); alertsFrom = ''; }
-          statusEl.textContent = alertsFrom ? `could not update (${why}). List is from ${alertsFrom}` : `could not check alerts (${why})`;
+          if (mine !== alertsSeq) return;
+          if (listEl.querySelector('.ops-alerts-empty')) drop();
+          statusEl.textContent = alertsAt ? `could not update (${why}). List is from ${alertsTime()}` : `could not check alerts (${why})`;
         };
         try {
           const res = await fetch(
@@ -556,9 +573,10 @@ const E = ops.embeds;
           );
           if (!res.ok) { failed(`error ${res.status}`); return; }
           const data = await res.json();
+          if (mine !== alertsSeq) return;
           if (!Array.isArray(data.features)) { failed('unexpected answer'); return; }
           const features = data.features.filter((f) => f.properties?.messageType !== 'Cancel');
-          alertsFrom = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+          alertsAt = Date.now();
           clearChildren(listEl);
 
           // Group by event type; collect affected state abbreviations
@@ -583,7 +601,7 @@ const E = ops.embeds;
           }
 
           if (groups.size === 0) {
-            statusEl.textContent = `updated ${alertsFrom}`;
+            statusEl.textContent = `updated ${alertsTime()}`;
             listEl.appendChild(el('div', { class: 'ops-alerts-empty' },
               'No active Severe or Extreme alerts nationwide right now. ✓'));
             return;
@@ -616,7 +634,7 @@ const E = ops.embeds;
             }
             listEl.appendChild(item);
           }
-          statusEl.textContent = `updated ${alertsFrom}`;
+          statusEl.textContent = `updated ${alertsTime()}`;
         } catch (err) {
           failed(err.name === 'TimeoutError' ? 'no answer' : 'no connection');
         }
@@ -624,6 +642,10 @@ const E = ops.embeds;
       loadAlerts();
       // Refresh every 5 minutes
       setInterval(loadAlerts, 5 * 60 * 1000);
+      // and on coming back to the page after longer than that, such as after sleep.
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && Date.now() - alertsAt > 5 * 60000) loadAlerts();
+      });
     });
   </script>
 </BaseLayout>

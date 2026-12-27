@@ -294,6 +294,9 @@ import Icon from '../../components/Icon.astro';
             } catch (e) {
               // Non-critical — just skip current conditions
             }
+          } else {
+            conditionsEl.innerHTML = '<p class="conditions-time">Current conditions are not available right now.</p>';
+            conditionsEl.style.display = 'block';
           }
 
           // Build text forecast for copying
