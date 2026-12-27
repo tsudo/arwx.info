@@ -1,20 +1,28 @@
 ---
+import Icon from './Icon.astro';
 const currentPath = Astro.url.pathname;
+const here = (path: string) => (path === '/' ? currentPath === '/' : currentPath.startsWith(path));
+const pages = [
+  ['/', 'Weather'],
+  ['/forecast/', 'Forecast'],
+  ['/prepare/', 'Prepare'],
+  ['/disaster-resources/', 'Recover'],
+];
 ---
 
 <header class="site-header">
   <div class="header-inner">
     <a href="/" class="wordmark">
-      <img src="/icon-192.png" alt="ARwx" class="wordmark-logo" width="32" height="32" />
+      <img src="/logo-64.png" alt="" class="wordmark-logo" width="32" height="32" />
       ARwx.info
     </a>
     <nav aria-label="Main navigation">
-      <a href="/" class:list={[{ active: currentPath === '/' }]}>Readiness</a>
-      <a href="/forecast/" class:list={[{ active: currentPath.startsWith('/forecast') }]}>Forecast</a>
-      <a href="/disaster-resources/" class:list={[{ active: currentPath.startsWith('/disaster-resources') }]}><span class="nav-full">Disaster Resources</span><span class="nav-short">Resources</span></a>
+      {pages.map(([path, label]) => (
+        <a href={path} class:list={[{ active: here(path) }]} aria-current={here(path) ? 'page' : undefined}>{label}</a>
+      ))}
     </nav>
     <a href="https://x.com/arwx" class="social-link" aria-label="Follow ARwx on X" rel="noopener noreferrer" target="_blank">
-      <i class="fa-brands fa-x-twitter" aria-hidden="true"></i>
+      <Icon name="x-twitter" size={18} />
     </a>
   </div>
 </header>
@@ -81,10 +89,6 @@ const currentPath = Astro.url.pathname;
     border-bottom: 2px solid var(--color-accent);
   }
 
-  .nav-short {
-    display: none;
-  }
-
   .social-link {
     color: var(--color-text-muted);
     transition: color 0.15s;
@@ -102,16 +106,35 @@ const currentPath = Astro.url.pathname;
       padding: 0 var(--space-md);
     }
 
+    .site-header {
+      position: static;
+      height: auto;
+    }
+
+    .header-inner {
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0;
+      padding-top: var(--space-sm);
+    }
+
+    nav {
+      order: 3;
+      flex: 1 0 100%;
+      justify-content: space-between;
+      gap: 0;
+    }
+
     nav a {
-      font-size: 0.8125rem;
+      display: flex;
+      align-items: center;
+      min-height: 44px;
     }
 
-    .nav-full {
-      display: none;
-    }
-
-    .nav-short {
-      display: inline;
+    .social-link {
+      min-width: 44px;
+      min-height: 44px;
+      justify-content: center;
     }
   }
 </style>

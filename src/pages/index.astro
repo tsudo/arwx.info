@@ -1,326 +1,143 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Section from '../components/Section.astro';
-import Card from '../components/Card.astro';
-import LinkList from '../components/LinkList.astro';
-import Callout from '../components/Callout.astro';
-import Icon from '../components/Icon.astro';
-import WeatherCard from '../components/WeatherCard.astro';
 import siteData from '../content/site.json';
 
 const page = siteData.pages.home;
+const { locations } = siteData.weather;
+const first = locations[0];
+// Set tv.live to true in site.json once tv.arwx.info answers.
+const { tv } = page;
 ---
 
 <BaseLayout title={page.title} description={page.description}>
-  <div class="hero">
-    <h1>{page.hero.heading}</h1>
-    <p>{page.hero.subheading}</p>
-    <h2 class="quick-links-heading">Quick Links</h2>
-    <div class="quick-links">
-      {page.quickLinks.map((link) => (
-        <a href={link.url} class="quick-link" rel="noopener noreferrer" target="_blank">
-          <Icon name={link.icon} size={18} />
-          {link.label}
-        </a>
-      ))}
+  <link slot="head" rel="preconnect" href="https://api.weather.gov" crossorigin />
+  <!-- Old links into the readiness sections, such as /#prep, go to Prepare. -->
+  <script is:inline slot="head">
+    if (/^#(essentials|alerts|official|prep)$/.test(location.hash)) location.replace('/prepare/' + location.hash);
+  </script>
+
+  <div class="place-bar">
+    <h1 id="place-name">{first.label} weather</h1>
+    <div class="place-tools">
+      <select id="place" aria-label="Location">
+        {locations.map((loc, i) => <option value={i}>{loc.label}</option>)}
+        <option value="here" hidden>Your location</option>
+      </select>
+      <button type="button" id="here">Use my location</button>
     </div>
+    <p id="place-message" class="soft" role="status"></p>
   </div>
 
-  <WeatherCard />
-
-  <Section id="essentials" heading="The Essentials">
-    <div class="card-grid">
-      {page.essentials.map((item) => (
-        <Card
-          icon={item.icon}
-          title={item.title}
-          description={item.description}
-          bullets={item.bullets}
-          links={item.links}
-        />
-      ))}
+  <section id="alerts" data-level="checking" aria-label="Weather alerts">
+    <div id="alerts-words" aria-live="polite">
+      <p>Checking alerts for {first.point}…</p>
     </div>
-  </Section>
+    <noscript><p>Alerts cannot be checked without JavaScript. Use weather.gov or a weather radio.</p></noscript>
+    <p class="small"><span id="alerts-meta"></span>Nearby places may differ. Do not rely on this page alone for warnings. <a id="alerts-link" href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">Check weather.gov</a></p>
+  </section>
 
-  <Section id="alerts">
-    <div class="section-heading-with-icon">
-      <Icon name="bell" size={22} />
-      <h2>{page.alertsAndApps.heading}</h2>
-    </div>
-    <p class="section-description">{page.alertsAndApps.description}</p>
-    <Callout variant="warning">
-      <p><Icon name="eye-off" size={16} /> <strong>Privacy note:</strong> {page.alertsAndApps.privacyNote}</p>
-    </Callout>
-    <LinkList links={page.alertsAndApps.links} />
-  </Section>
-
-  <Section id="official-weather">
-    <div class="section-heading-with-icon">
-      <Icon name="cloud-lightning" size={22} />
-      <h2>{page.officialWeather.heading}</h2>
-    </div>
-    <p class="section-description">{page.officialWeather.description}</p>
-    <LinkList links={page.officialWeather.links} />
-  </Section>
-
-  <Section
-    id="official"
-    heading={page.officialSources.heading}
-    description={page.officialSources.description}
-  >
-    <LinkList links={page.officialSources.links} />
-  </Section>
-
-  <Section id="prep">
-    <div class="section-heading-with-icon">
-      <Icon name="shield" size={22} />
-      <h2>{page.prep101.heading}</h2>
-    </div>
-    {page.prep101.sections.map((section) => (
-      <div class="prep-block">
-        <h3 class="prep-heading">
-          {section.icon && <Icon name={section.icon} size={18} />}
-          {section.title}
-        </h3>
-        <ul>
-          {section.items.map((item) => <li>{item}</li>)}
-        </ul>
-        {section.links && section.links.length > 0 && (
-          <div class="prep-links">
-            {section.links.map((link) => (
-              <a href={link.url} rel="noopener noreferrer" target="_blank">
-                {link.label} <Icon name="arrow-up-right" size={14} />
-              </a>
-            ))}
-          </div>
-        )}
+  <div class="now">
+    <section class="panel" aria-label="Current weather">
+      <p id="weather-status" role="status">Loading weather…</p>
+      <div id="weather" hidden>
+        <p id="temp"></p>
+        <p id="sky"></p>
+        <dl id="facts"></dl>
+        <p id="source" class="small"></p>
+        <ul id="periods"></ul>
+        <a href="/forecast/">Full 7-day forecast</a>
       </div>
-    ))}
-  </Section>
+    </section>
 
-  <Section id="meteorologists">
-    <div class="section-heading-with-icon">
-      <Icon name="x-twitter" size={22} />
-      <h2>{page.meteorologists.heading}</h2>
-    </div>
-    <p class="section-description">{page.meteorologists.description}</p>
-    <a href={page.meteorologists.listUrl} class="list-link" rel="noopener noreferrer" target="_blank">
-      <Icon name="arrow-up-right" size={16} />
-      {page.meteorologists.listLabel}
-    </a>
-  </Section>
-
-  <Callout variant="info">
-    <p><strong>Watch vs. Warning:</strong> A <em>Watch</em> means conditions are favorable for severe weather — stay alert. A <em>Warning</em> means severe weather is occurring or imminent — take shelter immediately.</p>
-  </Callout>
-
-  <div class="share-section">
-    <p class="share-label">Help others stay prepared — share this page</p>
-    <div class="share-buttons">
-      <a
-        href="https://twitter.com/intent/tweet?text=Arkansas%20severe%20weather%20readiness%20resources&url=https%3A%2F%2Farwx.info&via=arwx"
-        class="share-btn share-btn-x"
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        <i class="fa-brands fa-x-twitter" aria-hidden="true"></i>
-        Share on X
-      </a>
-      <a
-        href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Farwx.info"
-        class="share-btn share-btn-fb"
-        rel="noopener noreferrer"
-        target="_blank"
-      >
-        <i class="fa-brands fa-facebook-f" aria-hidden="true"></i>
-        Share on Facebook
-      </a>
-    </div>
+    <figure class="panel">
+      <img
+        id="radar"
+        src="https://radar.weather.gov/ridge/standard/SOUTHMISSVLY_0.gif"
+        width="600"
+        height="571"
+        alt="National Weather Service radar for the Southern Mississippi Valley. The time is printed on the picture."
+      />
+      <figcaption>
+        <button type="button" id="radar-loop" class="as-link">Play the loop</button>
+        <a href={page.radarUrl} target="_blank" rel="noopener noreferrer">Open NWS radar</a>
+      </figcaption>
+    </figure>
   </div>
+
+  {tv.live && (
+    <p class="panel tv">
+      <a href={tv.url}>{tv.label}</a>
+      <span class="soft">{tv.description}</span>
+    </p>
+  )}
+
+  <div class="sources" id="official-weather">
+    {page.sources.map((group) => (
+      <section id={group.id}>
+        <h2>{group.heading}</h2>
+        <ul>
+          {group.links.map((link) => (
+            <li>
+              <a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>
+              <span class="small">{link.description}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+
+  <script type="application/json" id="locations" set:html={JSON.stringify(locations)} />
+  <script>
+    import '../scripts/home.js';
+  </script>
 </BaseLayout>
 
-<style>
-  /* ─── Quick Links ─── */
-  .quick-links-heading {
-    font-size: 1rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--color-text-secondary);
-    margin-top: var(--space-xl);
-    margin-bottom: 0;
-  }
+<style is:global>
+  .place-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); margin-bottom: var(--space-md); }
+  .place-bar h1 { font-size: 1.7rem; line-height: 1.2; letter-spacing: -0.015em; }
+  .place-tools { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+  .place-tools select, .place-tools button { min-height: 44px; padding: 0 0.85rem; font: inherit; font-size: 1rem; color: var(--color-text); background: var(--color-bg); border: 1px solid var(--color-control); border-radius: var(--radius); cursor: pointer; }
+  #place-message { flex-basis: 100%; font-size: 0.95rem; }
+  #place-message:empty { display: none; }
 
-  .quick-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
-    margin-top: var(--space-lg);
-  }
+  #alerts { padding: 0.9rem 1.15rem; margin-bottom: 1.25rem; min-height: 5.4rem; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius); }
+  #alerts[data-level='warning'] { background: var(--color-emergency-bg); border: 2px solid var(--color-emergency); }
+  #alerts[data-level='notice'], #alerts[data-level='unknown'] { background: var(--color-warning-bg); border-color: var(--color-warning-border); }
+  #alerts .alert-title { font-size: 1.3rem; line-height: 1.25; margin-bottom: var(--space-xs); }
+  #alerts[data-level='warning'] .alert-title { color: var(--color-emergency); }
+  #alerts .alert-stale { font-weight: 600; margin-bottom: var(--space-sm); }
+  #alerts details { margin-top: var(--space-sm); }
+  #alerts summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+  #alerts .small { margin-top: var(--space-xs); }
+  .nws-text { white-space: pre-line; overflow-wrap: anywhere; }
 
-  .quick-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-    padding: var(--space-sm) var(--space-md);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--color-accent);
-    background: var(--color-accent-light);
-    border: 1px solid var(--color-info-border);
-    border-radius: 100px;
-    text-decoration: none;
-    transition: background 0.15s, border-color 0.15s;
-    white-space: nowrap;
-  }
+  .now { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 2.25rem; }
+  .now > section { min-height: 27rem; }
+  #temp { font-size: 4.4rem; font-weight: 650; line-height: 1; letter-spacing: -0.04em; }
+  #sky { font-size: 1.25rem; margin: 0.35rem 0 0.9rem; }
+  #facts { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1.1rem; }
+  #facts dt { color: var(--color-text-secondary); }
+  #source { margin: 0.6rem 0 1rem; }
+  #periods { list-style: none; margin-bottom: 0.9rem; }
+  #periods li { display: grid; grid-template-columns: 8.5rem 4rem 1fr; align-items: baseline; gap: 0 0.5rem; padding: 0.7rem 0; border-top: 1px solid var(--color-border); }
+  figure.panel img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); background: #fff; }
+  figcaption { display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); margin-top: 0.4rem; }
+  .as-link { min-height: 44px; font: inherit; color: var(--color-link); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-  .quick-link:hover {
-    background: var(--color-bg);
-    border-color: var(--color-accent);
-  }
+  .tv { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; margin: -1rem 0 2.25rem; }
+  .tv a { font-weight: 600; }
 
-  .quick-link :global(.icon) {
-    flex-shrink: 0;
-  }
+  .sources { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.75rem; }
+  .sources h2 { font-size: 1.15rem; margin-bottom: 0.4rem; }
+  .sources ul { list-style: none; }
+  .sources li { padding: 0.4rem 0; }
+  .sources .small { display: block; }
 
-  /* ─── Card Grid ─── */
-  .card-grid {
-    display: grid;
-    gap: var(--space-lg);
-  }
-
-  /* ─── Prep Blocks ─── */
-  .prep-block {
-    margin-bottom: var(--space-xl);
-  }
-
-  .prep-block h3 {
-    font-size: 1.125rem;
-    font-weight: 600;
-    margin-bottom: var(--space-sm);
-  }
-
-  .prep-heading {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-  }
-
-  .prep-heading :global(.icon) {
-    color: var(--color-accent);
-    flex-shrink: 0;
-  }
-
-  .prep-links {
-    margin-top: var(--space-sm);
-    padding-left: var(--space-lg);
-  }
-
-  .prep-links a {
-    color: var(--color-link);
-    text-decoration: none;
-    font-size: 0.875rem;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-  }
-
-  .prep-links a:hover {
-    color: var(--color-link-hover);
-    text-decoration: underline;
-  }
-
-  .prep-block ul {
-    list-style: none;
-  }
-
-  .prep-block li {
-    padding: var(--space-xs) 0;
-    padding-left: var(--space-lg);
-    position: relative;
-    font-size: 0.9375rem;
-    color: var(--color-text-secondary);
-  }
-
-  .prep-block li::before {
-    content: '\2014';
-    position: absolute;
-    left: 0;
-    color: var(--color-text-muted);
-  }
-
-  /* ─── List Link ─── */
-  .list-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    color: var(--color-link);
-    text-decoration: none;
-    font-weight: 500;
-    padding: var(--space-md) var(--space-lg);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    transition: border-color 0.15s, background 0.15s;
-  }
-
-  .list-link:hover {
-    border-color: var(--color-link);
-    background: var(--color-accent-light);
-    text-decoration: none;
-  }
-
-  /* ─── Share Section ─── */
-  .share-section {
-    text-align: center;
-    padding: var(--space-2xl) 0;
-    border-top: 1px solid var(--color-border);
-    margin-top: var(--space-xl);
-  }
-
-  .share-label {
-    font-size: 0.9375rem;
-    color: var(--color-text-secondary);
-    margin-bottom: var(--space-md);
-  }
-
-  .share-buttons {
-    display: flex;
-    justify-content: center;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-  }
-
-  .share-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    padding: var(--space-sm) var(--space-lg);
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-decoration: none;
-    border-radius: var(--radius);
-    transition: opacity 0.15s;
-  }
-
-  .share-btn:hover {
-    opacity: 0.85;
-  }
-
-  .share-btn-x {
-    background: #000;
-    color: #fff;
-  }
-
-  .share-btn-fb {
-    background: #1877f2;
-    color: #fff;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .share-btn-x {
-      background: #e7e9ea;
-      color: #14171a;
-    }
+  @media (max-width: 720px) {
+    .now, .sources { grid-template-columns: 1fr; }
+    .place-bar h1 { font-size: 1.4rem; }
+    #temp { font-size: 3.9rem; }
+    #periods li { grid-template-columns: 7.5rem 3.6rem 1fr; }
   }
 </style>

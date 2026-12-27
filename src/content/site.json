@@ -9,28 +9,128 @@
     "kofiUrl": "https://ko-fi.com/keithcrawford",
     "authorName": "Keith Crawford",
     "authorUrl": "https://keithcrawford.me",
-    "opsDefault": { "name": "Little Rock, AR", "lat": 34.7465, "lon": -92.2896 },
+    "opsDefault": {
+      "name": "Little Rock, AR",
+      "lat": 34.7465,
+      "lon": -92.2896
+    },
     "opsChips": [
-      { "name": "Little Rock, AR", "lat": 34.7465, "lon": -92.2896 },
-      { "name": "Dallas, TX", "lat": 32.7767, "lon": -96.797 },
-      { "name": "Soho, NYC", "lat": 40.7233, "lon": -74.003 }
+      {
+        "name": "Little Rock, AR",
+        "lat": 34.7465,
+        "lon": -92.2896
+      },
+      {
+        "name": "Dallas, TX",
+        "lat": 32.7767,
+        "lon": -96.797
+      },
+      {
+        "name": "Soho, NYC",
+        "lat": 40.7233,
+        "lon": -74.003
+      }
     ],
-    "opsAviationDefaults": ["LIT", "DAL", "LGA"]
+    "opsAviationDefaults": [
+      "LIT",
+      "DAL",
+      "LGA"
+    ]
   },
   "pages": {
     "home": {
+      "title": "Arkansas Weather — ARwx",
+      "description": "Current weather, National Weather Service alerts, forecast and radar for Arkansas.",
+      "tv": {
+        "live": false,
+        "label": "ARwx TV",
+        "url": "https://tv.arwx.info/",
+        "description": "Arkansas weather for a TV you leave on"
+      },
+      "radarUrl": "https://radar.weather.gov/?settings=v1_eyJhZ2VuZGEiOnsiaWQiOiJsb2NhbCIsImNlbnRlciI6Wy05Mi4yNSwzNC43NV0sInpvb20iOjd9fQ%3D%3D",
+      "sources": [
+        {
+          "id": "offices",
+          "heading": "Your NWS office",
+          "links": [
+            {
+              "label": "NWS Little Rock",
+              "url": "https://www.weather.gov/lzk/",
+              "description": "Local forecast office for central Arkansas"
+            },
+            {
+              "label": "NWS Tulsa",
+              "url": "https://www.weather.gov/tsa/",
+              "description": "Covers northwest Arkansas"
+            },
+            {
+              "label": "NWS Memphis",
+              "url": "https://www.weather.gov/meg/",
+              "description": "Covers northeast and eastern Arkansas"
+            },
+            {
+              "label": "NWS Shreveport",
+              "url": "https://www.weather.gov/shv/",
+              "description": "Covers southwest Arkansas"
+            },
+            {
+              "label": "Weather.gov (NWS)",
+              "url": "https://www.weather.gov/",
+              "description": "Official forecasts and warnings"
+            }
+          ]
+        },
+        {
+          "id": "radar-and-data",
+          "heading": "Radar and outlooks",
+          "links": [
+            {
+              "label": "Storm Prediction Center",
+              "url": "https://www.spc.noaa.gov/",
+              "description": "Severe weather outlooks and watches"
+            },
+            {
+              "label": "RadarScope",
+              "url": "https://www.radarscope.app/",
+              "description": "Professional-grade radar app (paid)"
+            },
+            {
+              "label": "College of DuPage NEXLAB",
+              "url": "https://weather.cod.edu/satrad/",
+              "description": "Free radar and satellite imagery"
+            },
+            {
+              "label": "Iowa State Mesonet",
+              "url": "https://mesonet.agron.iastate.edu/",
+              "description": "Surface observations, radar, and climate data"
+            }
+          ]
+        },
+        {
+          "id": "meteorologists",
+          "heading": "People to follow",
+          "links": [
+            {
+              "label": "WXexperts on X",
+              "url": "https://x.com/i/lists/43404471",
+              "description": "Follow reputable Arkansas meteorologists for timely, reliable severe weather coverage."
+            },
+            {
+              "label": "ARwx on X",
+              "url": "https://x.com/arwx",
+              "description": "This site's own account"
+            }
+          ]
+        }
+      ]
+    },
+    "prepare": {
       "title": "Severe Weather Readiness — ARwx",
-      "description": "Essential weather alerts, radar, preparedness tips, and trusted meteorologist sources for Arkansas residents.",
+      "description": "Weather radios, phone alerts, checklists and preparedness tips for Arkansas residents.",
       "hero": {
         "heading": "Arkansas Severe Weather Readiness",
-        "subheading": "Essential tools, alerts, and preparedness information for Arkansas residents. Stay informed. Stay safe."
+        "subheading": "Essential tools, alerts, and preparedness information for Arkansas residents."
       },
-      "quickLinks": [
-        { "icon": "radar", "label": "RadarScope", "url": "https://www.radarscope.app/" },
-        { "icon": "smartphone", "label": "Hello Weather", "url": "https://helloweather.com/" },
-        { "icon": "radio", "label": "Weather Radio", "url": "https://a.co/d/6sKr92p" },
-        { "icon": "x-twitter", "label": "WXexperts List", "url": "https://x.com/i/lists/43404471" }
-      ],
       "essentials": [
         {
           "icon": "radio",
@@ -43,9 +143,21 @@
             "Tip: configure for Tornado Warning only to avoid alert fatigue"
           ],
           "links": [
-            { "label": "NOAA Weather Radio", "url": "https://www.weather.gov/nwr/", "description": "Official NWR station finder and info" },
-            { "label": "NWS SAME Code Lookup", "url": "https://www.nws.noaa.gov/nwr/coverage/ccov.php?State=AR", "description": "Find your county SAME code for programming" },
-            { "label": "Midland Weather Radios", "url": "https://a.co/d/6sKr92p", "description": "Recommended consumer weather radios ($30–$75)" }
+            {
+              "label": "NOAA Weather Radio",
+              "url": "https://www.weather.gov/nwr/",
+              "description": "Official NWR station finder and info"
+            },
+            {
+              "label": "NWS SAME Code Lookup",
+              "url": "https://www.nws.noaa.gov/nwr/coverage/ccov.php?State=AR",
+              "description": "Find your county SAME code for programming"
+            },
+            {
+              "label": "Midland Weather Radios",
+              "url": "https://a.co/d/6sKr92p",
+              "description": "Recommended consumer weather radios ($30–$75)"
+            }
           ]
         },
         {
@@ -58,7 +170,11 @@
             "Add to your phone's sleep mode exceptions so calls come through at night"
           ],
           "links": [
-            { "label": "WeatherCall", "url": "https://weathercallservices.com/personal-use/", "description": "Sign up for location-based weather alerts" }
+            {
+              "label": "WeatherCall",
+              "url": "https://weathercallservices.com/personal-use/",
+              "description": "Sign up for location-based weather alerts"
+            }
           ]
         },
         {
@@ -71,46 +187,52 @@
             "Available on iOS, Android, and desktop"
           ],
           "links": [
-            { "label": "RadarScope", "url": "https://www.radarscope.app/", "description": "Professional-grade radar app (paid)" },
-            { "label": "College of DuPage NEXLAB", "url": "https://weather.cod.edu/satrad/", "description": "Free radar and satellite imagery" },
-            { "label": "NWS Radar (Little Rock)", "url": "https://radar.weather.gov/?settings=v1_eyJhZ2VuZGEiOnsiaWQiOiJsb2NhbCIsImNlbnRlciI6Wy05Mi4yNSwzNC43NV0sInpvb20iOjd9fQ%3D%3D", "description": "Official NWS radar centered on Arkansas" }
+            {
+              "label": "RadarScope",
+              "url": "https://www.radarscope.app/",
+              "description": "Professional-grade radar app (paid)"
+            },
+            {
+              "label": "College of DuPage NEXLAB",
+              "url": "https://weather.cod.edu/satrad/",
+              "description": "Free radar and satellite imagery"
+            },
+            {
+              "label": "NWS Radar (Little Rock)",
+              "url": "https://radar.weather.gov/?settings=v1_eyJhZ2VuZGEiOnsiaWQiOiJsb2NhbCIsImNlbnRlciI6Wy05Mi4yNSwzNC43NV0sInpvb20iOjd9fQ%3D%3D",
+              "description": "Official NWS radar centered on Arkansas"
+            }
           ]
         }
       ],
+      "watch": "Conditions are favorable for severe weather — stay alert.",
+      "warning": "Severe weather is occurring or imminent — take shelter immediately.",
       "alertsAndApps": {
         "heading": "Alert Apps & Services",
         "icon": "bell",
         "description": "Supplement your weather radio with these mobile tools for real-time alerts and forecasts. Storms and tornadoes can strike at night — having a system that can wake you is critical.",
         "privacyNote": "Be cautious with weather apps — many, including well-known ones, monetize by selling user data. Always read the privacy policy before downloading.",
         "links": [
-          { "label": "Hello Weather", "url": "https://helloweather.com/", "description": "Privacy-friendly weather app with a clean interface. Pro ($5/yr) includes push weather notifications." },
-          { "label": "FEMA App", "url": "https://www.fema.gov/about/news-multimedia/mobile-products", "description": "Fast mobile alerts, shelter finder, and disaster planning resources" },
-          { "label": "Red Cross Emergency App", "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/mobile-apps.html", "description": "Set alert locations for family members; available on iOS and Android" },
-          { "label": "Wireless Emergency Alerts (WEA)", "url": "https://www.fcc.gov/consumers/guides/wireless-emergency-alerts-wea", "description": "Free alerts direct to your phone — no app needed. Ensure WEA is enabled in settings." }
-        ]
-      },
-      "officialWeather": {
-        "heading": "Official Weather Sources",
-        "icon": "cloud-lightning",
-        "description": "Authoritative forecasts and data from the National Weather Service.",
-        "links": [
-          { "label": "Weather.gov (NWS)", "url": "https://www.weather.gov/", "description": "Official forecasts and warnings" },
-          { "label": "NWS Little Rock", "url": "https://www.weather.gov/lzk/", "description": "Local forecast office for central Arkansas" },
-          { "label": "NWS Tulsa", "url": "https://www.weather.gov/tsa/", "description": "Covers northwest Arkansas" },
-          { "label": "NWS Memphis", "url": "https://www.weather.gov/meg/", "description": "Covers northeast and eastern Arkansas" },
-          { "label": "NWS Shreveport", "url": "https://www.weather.gov/shv/", "description": "Covers southwest Arkansas" },
-          { "label": "Storm Prediction Center", "url": "https://www.spc.noaa.gov/", "description": "Severe weather outlooks and watches" },
-          { "label": "Iowa State Mesonet", "url": "https://mesonet.agron.iastate.edu/", "description": "Surface observations, radar, and climate data" }
-        ]
-      },
-      "officialSources": {
-        "heading": "Official Sources & Data",
-        "description": "Authoritative weather data from government and academic sources.",
-        "links": [
-          { "label": "Arkansas Department of Emergency Management", "url": "https://www.adem.arkansas.gov/", "description": "State emergency coordination and resources" },
-          { "label": "FEMA", "url": "https://www.fema.gov/", "description": "Federal emergency management" },
-          { "label": "Ready.gov", "url": "https://www.ready.gov/severe-weather", "description": "Federal preparedness guides" },
-          { "label": "Arkansas ARES/RACES", "url": "https://arkansasares.org/", "description": "Amateur radio emergency services" }
+          {
+            "label": "Hello Weather",
+            "url": "https://helloweather.com/",
+            "description": "Privacy-friendly weather app with a clean interface. Pro ($5/yr) includes push weather notifications."
+          },
+          {
+            "label": "FEMA App",
+            "url": "https://www.fema.gov/about/news-multimedia/mobile-products",
+            "description": "Fast mobile alerts, shelter finder, and disaster planning resources"
+          },
+          {
+            "label": "Red Cross Emergency App",
+            "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/mobile-apps.html",
+            "description": "Set alert locations for family members; available on iOS and Android"
+          },
+          {
+            "label": "Wireless Emergency Alerts (WEA)",
+            "url": "https://www.fcc.gov/consumers/guides/wireless-emergency-alerts-wea",
+            "description": "Free alerts direct to your phone — no app needed. Ensure WEA is enabled in settings."
+          }
         ]
       },
       "prep101": {
@@ -171,16 +293,40 @@
               "Cash in small bills, multitool"
             ],
             "links": [
-              { "label": "Ready.gov Emergency Supply List", "url": "https://www.ready.gov/kit", "description": "Comprehensive federal supply checklist" }
+              {
+                "label": "Ready.gov Emergency Supply List",
+                "url": "https://www.ready.gov/kit",
+                "description": "Comprehensive federal supply checklist"
+              }
             ]
           }
         ]
       },
-      "meteorologists": {
-        "heading": "Trusted Meteorologists",
-        "description": "Follow reputable Arkansas meteorologists for timely, reliable severe weather coverage.",
-        "listUrl": "https://x.com/i/lists/43404471",
-        "listLabel": "WXexperts — Curated list of trusted Arkansas meteorologists on X"
+      "agencies": {
+        "heading": "Emergency agencies",
+        "description": "Government and volunteer sources for preparedness.",
+        "links": [
+          {
+            "label": "Arkansas Department of Emergency Management",
+            "url": "https://www.adem.arkansas.gov/",
+            "description": "State emergency coordination and resources"
+          },
+          {
+            "label": "FEMA",
+            "url": "https://www.fema.gov/",
+            "description": "Federal emergency management"
+          },
+          {
+            "label": "Ready.gov",
+            "url": "https://www.ready.gov/severe-weather",
+            "description": "Federal preparedness guides"
+          },
+          {
+            "label": "Arkansas ARES/RACES",
+            "url": "https://arkansasares.org/",
+            "description": "Amateur radio emergency services"
+          }
+        ]
       }
     },
     "disaster": {
@@ -193,43 +339,125 @@
       "emergency": {
         "heading": "Immediate Emergency",
         "items": [
-          { "label": "911", "description": "Life-threatening emergencies" },
-          { "label": "Call 211", "description": "Non-emergency community resources and referrals" },
-          { "label": "FEMA Helpline: 1-800-621-3362", "description": "Disaster assistance registration" },
-          { "label": "Red Cross: 1-800-733-2767", "description": "Shelter, food, and emergency supplies" },
-          { "label": "Salvation Army: 1-800-725-2769", "description": "Disaster relief services" },
-          { "label": "National Suicide Prevention: 988", "description": "Crisis support 24/7" }
+          {
+            "label": "911",
+            "description": "Life-threatening emergencies"
+          },
+          {
+            "label": "Call 211",
+            "description": "Non-emergency community resources and referrals"
+          },
+          {
+            "label": "FEMA Helpline: 1-800-621-3362",
+            "description": "Disaster assistance registration"
+          },
+          {
+            "label": "Red Cross: 1-800-733-2767",
+            "description": "Shelter, food, and emergency supplies"
+          },
+          {
+            "label": "Salvation Army: 1-800-725-2769",
+            "description": "Disaster relief services"
+          },
+          {
+            "label": "National Suicide Prevention: 988",
+            "description": "Crisis support 24/7"
+          }
         ]
       },
       "national": {
         "heading": "National Resources",
         "links": [
-          { "label": "DisasterAssistance.gov", "url": "https://www.disasterassistance.gov/", "description": "Apply for FEMA disaster assistance online" },
-          { "label": "FEMA Mobile App", "url": "https://www.fema.gov/about/news-multimedia/mobile-products", "description": "Alerts, shelter finder, disaster tips" },
-          { "label": "Ready.gov", "url": "https://www.ready.gov/", "description": "Federal preparedness information" },
-          { "label": "American Red Cross", "url": "https://www.redcross.org/", "description": "Shelter finder, safe and well registry" },
-          { "label": "SBA Disaster Loans", "url": "https://www.sba.gov/funding-programs/disaster-assistance", "description": "Low-interest disaster loans for homes and businesses" },
-          { "label": "National Flood Insurance Program", "url": "https://www.floodsmart.gov/", "description": "Flood insurance information and claims" }
+          {
+            "label": "DisasterAssistance.gov",
+            "url": "https://www.disasterassistance.gov/",
+            "description": "Apply for FEMA disaster assistance online"
+          },
+          {
+            "label": "FEMA Mobile App",
+            "url": "https://www.fema.gov/about/news-multimedia/mobile-products",
+            "description": "Alerts, shelter finder, disaster tips"
+          },
+          {
+            "label": "Ready.gov",
+            "url": "https://www.ready.gov/",
+            "description": "Federal preparedness information"
+          },
+          {
+            "label": "American Red Cross",
+            "url": "https://www.redcross.org/",
+            "description": "Shelter finder, safe and well registry"
+          },
+          {
+            "label": "SBA Disaster Loans",
+            "url": "https://www.sba.gov/funding-programs/disaster-assistance",
+            "description": "Low-interest disaster loans for homes and businesses"
+          },
+          {
+            "label": "National Flood Insurance Program",
+            "url": "https://www.floodsmart.gov/",
+            "description": "Flood insurance information and claims"
+          }
         ]
       },
       "local": {
         "heading": "Arkansas & Local Resources",
         "links": [
-          { "label": "Arkansas Dept. of Emergency Management", "url": "https://www.adem.arkansas.gov/", "description": "State-level emergency coordination" },
-          { "label": "Arkansas 211", "url": "https://www.ar211.org/", "description": "Community services, shelter, food assistance" },
-          { "label": "Arkansas Insurance Department", "url": "https://insurance.arkansas.gov/", "description": "Insurance claims help and consumer protection" },
-          { "label": "Arkansas Legal Aid", "url": "https://www.arlegalaid.org/", "description": "Free legal help for disaster-related issues" },
-          { "label": "Arkansas Foodbank", "url": "https://arkansasfoodbank.org/", "description": "Emergency food assistance" },
-          { "label": "Arkansas Crisis Center", "url": "https://www.arcrisis.org/", "description": "Crisis intervention and counseling" }
+          {
+            "label": "Arkansas Dept. of Emergency Management",
+            "url": "https://www.adem.arkansas.gov/",
+            "description": "State-level emergency coordination"
+          },
+          {
+            "label": "Arkansas 211",
+            "url": "https://www.ar211.org/",
+            "description": "Community services, shelter, food assistance"
+          },
+          {
+            "label": "Arkansas Insurance Department",
+            "url": "https://insurance.arkansas.gov/",
+            "description": "Insurance claims help and consumer protection"
+          },
+          {
+            "label": "Arkansas Legal Aid",
+            "url": "https://www.arlegalaid.org/",
+            "description": "Free legal help for disaster-related issues"
+          },
+          {
+            "label": "Arkansas Foodbank",
+            "url": "https://arkansasfoodbank.org/",
+            "description": "Emergency food assistance"
+          },
+          {
+            "label": "Arkansas Crisis Center",
+            "url": "https://www.arcrisis.org/",
+            "description": "Crisis intervention and counseling"
+          }
         ]
       },
       "recovery": {
         "heading": "Recovery & Rebuilding",
         "links": [
-          { "label": "FEMA Individual Assistance", "url": "https://www.fema.gov/assistance/individual", "description": "Housing, personal property, and other needs assistance" },
-          { "label": "Volunteer Arkansas", "url": "https://www.arcommunities.org/volunteer", "description": "Volunteer for disaster relief efforts" },
-          { "label": "Crisis Cleanup", "url": "https://www.crisiscleanup.org/", "description": "Connects disaster survivors with volunteer cleanup help" },
-          { "label": "National VOAD", "url": "https://www.nvoad.org/", "description": "Voluntary organizations active in disaster" }
+          {
+            "label": "FEMA Individual Assistance",
+            "url": "https://www.fema.gov/assistance/individual",
+            "description": "Housing, personal property, and other needs assistance"
+          },
+          {
+            "label": "Volunteer Arkansas",
+            "url": "https://www.arcommunities.org/volunteer",
+            "description": "Volunteer for disaster relief efforts"
+          },
+          {
+            "label": "Crisis Cleanup",
+            "url": "https://www.crisiscleanup.org/",
+            "description": "Connects disaster survivors with volunteer cleanup help"
+          },
+          {
+            "label": "National VOAD",
+            "url": "https://www.nvoad.org/",
+            "description": "Voluntary organizations active in disaster"
+          }
         ]
       },
       "customSections": []
@@ -237,10 +465,30 @@
   },
   "weather": {
     "locations": [
-      { "label": "Little Rock", "lat": 34.7465, "lng": -92.2896 },
-      { "label": "NW Arkansas", "lat": 36.0726, "lng": -94.1574 },
-      { "label": "Jonesboro", "lat": 35.8423, "lng": -90.7043 },
-      { "label": "Fort Smith", "lat": 35.3859, "lng": -94.3985 }
+      {
+        "label": "Little Rock",
+        "lat": 34.7465,
+        "lng": -92.2896,
+        "point": "central Little Rock"
+      },
+      {
+        "label": "NW Arkansas",
+        "lat": 36.0726,
+        "lng": -94.1574,
+        "point": "central Fayetteville"
+      },
+      {
+        "label": "Jonesboro",
+        "lat": 35.8423,
+        "lng": -90.7043,
+        "point": "central Jonesboro"
+      },
+      {
+        "label": "Fort Smith",
+        "lat": 35.3859,
+        "lng": -94.3985,
+        "point": "central Fort Smith"
+      }
     ],
     "defaultLocation": 0
   }

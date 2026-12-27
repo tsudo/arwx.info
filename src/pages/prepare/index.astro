@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Section from '../../components/Section.astro';
+import Card from '../../components/Card.astro';
+import LinkList from '../../components/LinkList.astro';
+import Callout from '../../components/Callout.astro';
+import Icon from '../../components/Icon.astro';
+import siteData from '../../content/site.json';
+
+const page = siteData.pages.prepare;
+const slug = (title: string) => title.toLowerCase().replace(/[^a-z]+/g, '-');
+---
+
+<BaseLayout title={page.title} description={page.description}>
+  <div class="hero">
+    <h1>{page.hero.heading}</h1>
+    <p>{page.hero.subheading}</p>
+  </div>
+
+  <Section id="essentials" heading="The Essentials">
+    <div class="card-grid">
+      {page.essentials.map((item) => (
+        <Card icon={item.icon} title={item.title} description={item.description} bullets={item.bullets} links={item.links} />
+      ))}
+    </div>
+  </Section>
+
+  <div class="watch-warning">
+    <div class="panel"><h2>Watch</h2><p>{page.watch}</p></div>
+    <div class="panel is-warning"><h2>Warning</h2><p>{page.warning}</p></div>
+  </div>
+
+  <Section id="prep" heading={page.prep101.heading}>
+    {page.prep101.sections.map((section) => (
+      <details id={slug(section.title)}>
+        <summary><Icon name={section.icon} size={20} /><h3>{section.title}</h3></summary>
+        <ul>
+          {section.items.map((item) => <li>{item}</li>)}
+          {section.links?.map((link) => (
+            <li><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>: {link.description}</li>
+          ))}
+        </ul>
+      </details>
+    ))}
+  </Section>
+
+  <Section id="alerts" heading={page.alertsAndApps.heading} description={page.alertsAndApps.description}>
+    <Callout variant="warning">
+      <p><Icon name="eye-off" size={18} /> <strong>Privacy note:</strong> {page.alertsAndApps.privacyNote}</p>
+    </Callout>
+    <LinkList links={page.alertsAndApps.links} />
+  </Section>
+
+  <Section id="official" heading={page.agencies.heading} description={page.agencies.description}>
+    <LinkList links={page.agencies.links} />
+  </Section>
+
+  <script>
+    // Printing shows every checklist, and a link to one opens it.
+    const lists = document.querySelectorAll('details');
+    window.addEventListener('beforeprint', () => lists.forEach((d) => { d.open = true; }));
+    const open = () => {
+      const target = location.hash && document.getElementById(location.hash.slice(1));
+      if (target instanceof HTMLDetailsElement) target.open = true;
+    };
+    window.addEventListener('hashchange', open);
+    open();
+  </script>
+</BaseLayout>
+
+<style>
+  .card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
+  .watch-warning { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 2.5rem; }
+  .watch-warning h2 { font-size: 1.15rem; margin-bottom: 0.3rem; }
+  .is-warning { border: 2px solid var(--color-emergency); }
+  details { border-top: 1px solid var(--color-border); }
+  details:last-of-type { border-bottom: 1px solid var(--color-border); }
+  summary { display: flex; align-items: center; gap: 0.6rem; min-height: 52px; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; margin-left: auto; font-size: 1.4rem; color: var(--color-text-secondary); }
+  details[open] summary::after { content: '\2212'; }
+  summary h3 { font-size: 1.05rem; font-weight: 600; }
+  summary :global(.icon) { color: var(--color-accent); }
+  details ul { padding: 0 0 1rem 1.9rem; }
+  details li { padding: 0.25rem 0; color: var(--color-text-secondary); }
+  @media (max-width: 860px) { .card-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 720px) { .watch-warning { grid-template-columns: 1fr; } }
+</style>
