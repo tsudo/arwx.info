@@ -1,4 +1,5 @@
 ---
+import Icon from '../components/Icon.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import siteData from '../content/site.json';
 
@@ -65,10 +66,13 @@ const { tv } = page;
   </div>
 
   {tv.live && (
-    <p class="panel tv">
-      <a href={tv.url}>{tv.label}</a>
-      <span class="soft">{tv.description}</span>
-    </p>
+    <a class="panel tv" href={tv.url}>
+      <span>
+        <strong>{tv.label}</strong>
+        <span class="soft">{tv.description}</span>
+      </span>
+      <Icon name="arrow-up-right" size={20} />
+    </a>
   )}
 
   <div class="sources" id="official-weather">
@@ -126,8 +130,9 @@ const { tv } = page;
   figcaption { display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); margin-top: 0.4rem; }
   .as-link { min-height: 44px; font: inherit; color: var(--color-link); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-  .tv { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; margin: -1rem 0 2.25rem; }
-  .tv a { font-weight: 600; }
+  .tv { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: -1rem 0 2.25rem; color: var(--color-link); text-decoration: none; }
+  .tv strong { display: block; font-size: 1.15rem; text-decoration: underline; text-underline-offset: 3px; }
+  .tv:hover { background: var(--color-surface); }
 
   .sources { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.75rem; }
   .sources h2 { font-size: 1.15rem; margin-bottom: 0.4rem; }

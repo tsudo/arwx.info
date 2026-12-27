@@ -43,9 +43,9 @@
       "description": "Current weather, National Weather Service alerts, forecast and radar for Arkansas.",
       "tv": {
         "live": true,
-        "label": "TV.arwx",
+        "label": "Arkansas weather and news on your TV",
         "url": "https://tv.arwx.info/",
-        "description": "Arkansas weather for a TV you leave on"
+        "description": "Open TV.arwx in the TV's web browser and leave it on."
       },
       "radarUrl": "https://radar.weather.gov/?settings=v1_eyJhZ2VuZGEiOnsiaWQiOiJsb2NhbCIsImNlbnRlciI6Wy05Mi4yNSwzNC43NV0sInpvb20iOjd9fQ%3D%3D",
       "sources": [
