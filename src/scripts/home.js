@@ -99,7 +99,7 @@ function renderAlerts(view, place) {
     }[view.kind]);
   }
   note.className = view.kind === 'alerts' || view.kind === 'unknown' ? 'alert-stale' : '';
-  const prefix = view.kind === 'alerts' ? `For ${view.checked.point}, as of` : 'As of';
+  const prefix = view.kind === 'alerts' ? `For ${view.checked.point}, checked` : 'As of';
   meta.textContent = view.lastOk ? `${prefix} ${clock(view.lastOk)}. ` : '';
 }
 words.replaceChildren(note, list);
@@ -261,13 +261,15 @@ function goHere() {
 
 /** Someone may be driving with the page open. */
 let locating = 0;
-function refreshPosition() {
+function refreshPosition(returning) {
   if (!place?.here || Date.now() - place.foundAt < POSITION_MAX_AGE) return;
   if (Date.now() - locating < 60_000) return;
   locating = Date.now();
   const from = place;
   const old = () => { from.point = `your location as of ${clock(from.foundAt)}`; watcher.tick(); };
-  // If no new position comes soon, say when this one was true.
+  // Someone coming back may be miles away, so say at once when this position was
+  // true. On a page that stayed open, only if no new one comes soon.
+  if (returning || Date.now() - from.foundAt > 2 * POSITION_MAX_AGE) old();
   const slow = setTimeout(old, 5000);
   navigator.geolocation.getCurrentPosition((position) => {
     clearTimeout(slow);
@@ -304,14 +306,14 @@ loopButton.addEventListener('click', () => {
 });
 
 /* ── Coming back, going away, and time passing ── */
-function freshen() {
+function freshen(returning = false) {
   if (document.hidden) return;
-  refreshPosition();
+  refreshPosition(returning);
   refreshWeather();
   if (Date.now() - radarAt > RADAR_MAX_AGE) drawRadar();
 }
-document.addEventListener('visibilitychange', () => { watcher.setHidden(document.hidden); freshen(); });
-window.addEventListener('pageshow', (e) => { if (e.persisted) { watcher.setHidden(false); freshen(); } });
+document.addEventListener('visibilitychange', () => { watcher.setHidden(document.hidden); freshen(true); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) { watcher.setHidden(false); freshen(true); } });
 window.addEventListener('online', () => { watcher.check(); weatherTried = 0; freshen(); });
 setInterval(() => { watcher.tick(); freshen(); }, 5000);
 
