@@ -44,7 +44,7 @@ const pngSize = (file) => {
 
 for (const page of pages) {
   const base = `${SITE}/${page.replace(/index\.html$/, '')}`;
-  const html = read(page).toString().replace(/<!--[\s\S]*?-->/g, '');
+  const html = read(page).toString().split('<!--').map((part, i) => (i ? part.split('-->').slice(1).join('-->') : part)).join(''); // without comments
   const markup = html.replace(/(<(script|style)\b[^>]*>)[\s\S]*?<\/\2>/g, '$1');
   for (const [, value] of markup.matchAll(/\s(?:href|src|poster)="([^"]*)"/g)) check(page, value, base);
   for (const [, set] of markup.matchAll(/\ssrcset="([^"]*)"/g)) for (const part of set.split(/,\s+/)) check(page, part.trim().split(/\s/)[0], base);
@@ -102,9 +102,11 @@ else {
     const waiting = new Map(), sessions = new Map();
     socket.onmessage = ({ data }) => {
       const { id, result, error, sessionId, method, params } = JSON.parse(data);
-      if (id) { const { done, fail } = waiting.get(id); error ? fail(new Error(error.message)) : done(result); } else sessions.get(sessionId)?.(method, params);
+      const answer = waiting.get(id), heard = sessions.get(sessionId);
+      if (typeof answer === 'function') answer(error, result);
+      else if (typeof heard === 'function') heard(method, params);
     };
-    const send = (method, params = {}, sessionId) => new Promise((done, fail) => { waiting.set(++next, { done, fail }); socket.send(JSON.stringify({ id: next, method, params, sessionId })); });
+    const send = (method, params = {}, sessionId) => new Promise((done, fail) => { waiting.set(++next, (error, result) => (error ? fail(new Error(error.message)) : done(result))); socket.send(JSON.stringify({ id: next, method, params, sessionId })); });
 
     for (const page of pages) {
       const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
