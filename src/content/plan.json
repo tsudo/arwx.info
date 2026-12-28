@@ -1,0 +1,59 @@
+{
+  "title": "Make a Household Disaster Plan — ARwx",
+  "description": "A one-page disaster plan and wallet contacts cards for Arkansas homes. Print them and fill them in by hand, or answer an AI's questions.",
+  "read": "December 28, 2026",
+  "sources": [
+    {
+      "heading": "Making a plan",
+      "links": [
+        { "label": "Ready.gov: Make a plan", "url": "https://www.ready.gov/plan" },
+        { "label": "Red Cross: Make a plan", "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/make-a-plan.html" },
+        { "label": "Ready.gov: Older adults", "url": "https://www.ready.gov/older-adults" },
+        { "label": "Ready.gov: People with disabilities", "url": "https://www.ready.gov/disability" },
+        { "label": "Ready.gov: Pets", "url": "https://www.ready.gov/pets" },
+        { "label": "Ready.gov: Leaving home", "url": "https://www.ready.gov/evacuation" }
+      ]
+    },
+    {
+      "heading": "Tornadoes and mobile homes",
+      "links": [
+        { "label": "National Weather Service: Watch and warning", "url": "https://www.weather.gov/safety/tornado-ww" },
+        { "label": "National Weather Service: During a tornado", "url": "https://www.weather.gov/safety/tornado-during" },
+        { "label": "Ready.gov: Tornadoes", "url": "https://www.ready.gov/tornadoes" },
+        { "label": "FEMA: Shelter for a tornado (PDF)", "url": "https://www.fema.gov/sites/default/files/documents/fema_shelter-in-place_guidance-tornado.pdf" },
+        { "label": "NWS Shreveport: Mobile home safety", "url": "https://www.weather.gov/shv/swaw_spring_mobile-home" },
+        { "label": "NWS Jackson: Mobile home safety", "url": "https://www.weather.gov/jan/swpw_mhsafety" },
+        { "label": "Arkansas Division of Emergency Management: Severe weather safety", "url": "https://dps.arkansas.gov/news/adem-recognizes-first-week-of-march-as-severe-weather-awareness-week-in-arkansas/" },
+        { "label": "City of Conway: Public shelter rules, one city's example", "url": "https://conwayarkansas.gov/emergency" }
+      ]
+    },
+    {
+      "heading": "Flood, fire and earthquake",
+      "links": [
+        { "label": "Ready.gov: Floods", "url": "https://www.ready.gov/floods" },
+        { "label": "National Weather Service: During a flood", "url": "https://www.weather.gov/safety/flood-during" },
+        { "label": "Ready.gov: Home fire escape plan", "url": "https://www.ready.gov/home-fire-escape-plan" },
+        { "label": "U.S. Fire Administration: Smoke alarms", "url": "https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/smoke-alarms/" },
+        { "label": "Ready.gov: Earthquakes", "url": "https://www.ready.gov/earthquakes" }
+      ]
+    },
+    {
+      "heading": "Power, medicine and supplies",
+      "links": [
+        { "label": "Ready.gov: Power outages", "url": "https://www.ready.gov/power-outages" },
+        { "label": "Consumer Product Safety Commission: Generators and grills", "url": "https://www.cpsc.gov/Newsroom/News-Releases/2026/Winter-Storm-May-Knock-Out-Power-CPSC-Warns-of-Deadly-Carbon-Monoxide-and-Fire-Risks" },
+        { "label": "FDA: Medicine after a disaster", "url": "https://www.fda.gov/drugs/emergency-preparedness-drugs/safe-drug-use-after-natural-disaster" },
+        { "label": "MedlinePlus: Using oxygen at home", "url": "https://medlineplus.gov/ency/patientinstructions/000048.htm" },
+        { "label": "Ready.gov: Build a kit", "url": "https://www.ready.gov/kit" },
+        { "label": "Red Cross: Kit supplies", "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/survival-kit-supplies.html" }
+      ]
+    },
+    {
+      "heading": "Phone numbers",
+      "links": [
+        { "label": "Poison Control", "url": "https://www.poison.org/" },
+        { "label": "State of Arkansas: 211", "url": "https://portal.arkansas.gov/11-services/" }
+      ]
+    }
+  ]
+}

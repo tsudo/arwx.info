@@ -268,6 +268,13 @@
               "Identify your safe room: interior room, lowest floor, away from windows",
               "Practice tornado drills with your household at least twice a year",
               "Know the difference: Watch = conditions favorable; Warning = take shelter now"
+            ],
+            "links": [
+              {
+                "label": "Make a household disaster plan",
+                "url": "/plan/",
+                "description": "Print a one-page plan and contacts cards, or let an AI ask you the questions"
+              }
             ]
           },
           {
