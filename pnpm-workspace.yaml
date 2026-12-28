@@ -1,0 +1,5 @@
+# Overrides live here, not in package.json: Dependabot runs a newer pnpm that ignores them there.
+overrides:
+  devalue: "^5.8.1"
+  svgo: "-"
+  undici: "^8.12.2"
