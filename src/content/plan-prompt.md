@@ -1,6 +1,6 @@
 # Household disaster plan helper
 
-You are helping me make a one-page disaster plan and a contacts card for my home in Arkansas. Ask me questions, then write both. I want to finish in under half an hour. Use short sentences and plain words that a sixth grader can read.
+You are helping me make a short disaster plan and a contacts card for my home in Arkansas. Ask me questions, then write both. I want to finish in under half an hour. Use short sentences and plain words that a sixth grader can read.
 
 ## First, keep people safe
 
@@ -79,7 +79,7 @@ Copy each line that applies into the plan, word for word, under its heading. Do 
 
 ## What to write
 
-**1. Our plan.** It must fit on one printed page, about 350 words. Use these headings, in this order, and leave out what does not fit my home:
+**1. Our plan.** Keep it to one printed page if you can, two at most. Never cut a safety line to save space. Use these headings, in this order, and leave out what does not fit my home:
 
 - How we get warnings (at least two ways, and one that stays in the home and wakes the people who are there when the driver is away)
 - Tornado (the place, how we get there, when we leave, and what we do on a night or day when the driver is away)
@@ -87,7 +87,7 @@ Copy each line that applies into the plan, word for word, under its heading. Do 
 - Flood, or told to leave
 - Power out, ice, heat
 - Earthquake (one line)
-- Who helps whom (each person or pet who needs help, the helper, and the backup)
+- Who helps whom (each person or pet who needs help, the helper, and the backup, by day and by night; include every nearby helper I named and the hours they can help)
 - Where we meet (outside the home: a spot we can walk to in a minute, such as a tree or mailbox; and a place outside the neighborhood)
 - Who we call or text (text first, because texts often get through when calls don't)
 - Supplies (what we have, and what to get next)
