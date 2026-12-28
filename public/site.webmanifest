@@ -4,7 +4,7 @@
   "description": "Severe weather readiness and disaster resources for Arkansas residents.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1a2542",
+  "background_color": "#1D5DB8",
   "theme_color": "#1a2542",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
