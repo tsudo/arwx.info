@@ -1,7 +1,8 @@
 name: Pull request
 
-# pull_request only: a pull request runs with a read-only token and no secrets.
-# Never change this to pull_request_target.
+# As written, this job gets a read-only token and no secrets. A pull request from a fork cannot
+# change that. One from a branch of this repository could, by editing this file to ask for more,
+# so read any change to this file before merging. Never change this to pull_request_target.
 on:
   pull_request:
 
@@ -21,11 +22,11 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          version: 10
+          version: 10.34.9
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 22.24.0
 
       - name: Install
         run: pnpm install --frozen-lockfile --ignore-scripts
@@ -35,3 +36,6 @@ jobs:
 
       - name: Build
         run: pnpm run build
+
+      - name: Check the finished site
+        run: node tests/site.mjs
