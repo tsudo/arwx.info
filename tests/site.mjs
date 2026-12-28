@@ -72,8 +72,13 @@ try {
   }
 } catch (e) { bad('site.webmanifest', `cannot be read: ${e.message}`); }
 
+/* ── The plan prompt: the page shows the checked file, word for word ── */
+const shown = files.has('plan/index.html') && read('plan/index.html').toString().match(/<pre id="prompt"[^>]*>([\s\S]*?)<\/pre>/)?.[1]
+  .replace(/&(lt|gt|quot|#34|#39|amp);/g, (_, c) => ({ lt: '<', gt: '>', quot: '"', '#34': '"', '#39': "'", amp: '&' })[c]);
+if (shown !== fs.readFileSync('src/content/plan-prompt.md', 'utf8')) bad('plan/index.html', 'the prompt is not the same as src/content/plan-prompt.md');
+
 /* ── Scripts: each page opened once ── */
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', jpg: 'image/jpeg', webmanifest: 'application/manifest+json' };
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', jpg: 'image/jpeg', webmanifest: 'application/manifest+json', pdf: 'application/pdf' };
 const server = http.createServer((q, r) => {
   const file = fileFor(new URL(q.url, SITE).pathname);
   r.writeHead(file ? 200 : 404, { 'content-type': TYPES[file?.split('.').pop()] ?? 'application/octet-stream' }).end(file ? read(file) : '');

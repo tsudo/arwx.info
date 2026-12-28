@@ -1,0 +1,98 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Section from '../../components/Section.astro';
+import LinkList from '../../components/LinkList.astro';
+import Callout from '../../components/Callout.astro';
+import page from '../../content/plan.json';
+// The prompt lives in one file. tests/site.mjs checks that the page shows it word for word.
+import prompt from '../../content/plan-prompt.md?raw';
+---
+
+<BaseLayout title={page.title} description={page.description}>
+  <div class="hero">
+    <h1>Make a Household Disaster Plan</h1>
+    <p>A one-page plan for your home and a contacts card for each person. Fill them in by hand, or let an AI ask you the questions.</p>
+  </div>
+
+  <Callout variant="emergency">
+    <p><strong>In danger now? Call 911.</strong> For watches and warnings, go to <a href="https://www.weather.gov/">weather.gov</a>. This page helps you plan ahead.</p>
+  </Callout>
+
+  <Section id="paper" heading="Print and fill in by hand">
+    <p class="soft">You don't need an AI. Each one is a single page in black and white.</p>
+    <div class="papers">
+      <a class="button" href="/plan/plan.pdf">Open the plan <span>PDF, 1 page</span></a>
+      <a class="button" href="/plan/card.pdf">Open the contacts cards <span>PDF, 4 cards on 1 page</span></a>
+    </div>
+    <p class="small">Open it, then print. Put the plan where everyone can see it, and give each person a card.</p>
+  </Section>
+
+  <Section id="ai" heading="Or let an AI ask the questions">
+    <ol class="steps">
+      <li>Copy the prompt below.</li>
+      <li>Paste it into any AI assistant and answer its questions.</li>
+      <li>Read all of what it writes, then fill in the blanks by hand.</li>
+    </ol>
+    <Callout variant="warning">
+      <p><strong>An AI can get things wrong.</strong> It can leave out a safety step or make something up. A person must read the plan and check it against the paper one before you count on it.</p>
+      <p><strong>Keep private numbers out.</strong> Do not type ID, account or policy numbers into an AI. Leave out names, addresses and phone numbers too.</p>
+    </Callout>
+    <div class="copy-row">
+      <button type="button" class="button" id="copy" hidden>Copy the prompt</button>
+      <span id="copy-status" class="small" role="status"></span>
+    </div>
+    <pre id="prompt" tabindex="0" role="region" aria-label="The prompt">{prompt}</pre>
+    <p class="small">This page saves nothing and sends nothing. The AI you choose has its own rules for what you type.</p>
+  </Section>
+
+  <Section id="sources" heading="Where the advice comes from" description={`These pages were read on ${page.read}. If local officials say something different, do what they say.`}>
+    {page.sources.map((group) => (
+      <h3>{group.heading}</h3>
+      <LinkList links={group.links} />
+    ))}
+  </Section>
+
+  <script>
+    const button = document.querySelector<HTMLButtonElement>('#copy')!;
+    const status = document.querySelector('#copy-status')!;
+    const prompt = document.querySelector('#prompt')!;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      status.textContent = '';
+      try {
+        await navigator.clipboard.writeText(prompt.textContent!);
+        status.textContent = 'Copied. Now paste it into your AI.';
+      } catch {
+        getSelection()?.selectAllChildren(prompt);
+        status.textContent = 'Your browser blocked the copy. The prompt is selected, so copy it yourself.';
+      }
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .papers { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+  .button {
+    display: inline-flex; flex-direction: column; justify-content: center; min-height: 52px; padding: 0.6rem 1.25rem;
+    font: inherit; font-weight: 600; line-height: 1.3; text-decoration: none; cursor: pointer;
+    color: var(--color-bg); background: var(--color-accent); border: 1px solid var(--color-accent); border-radius: var(--radius);
+  }
+  .button:hover { background: var(--color-link-hover); }
+  .button span { font-size: 0.875rem; font-weight: 400; }
+  .steps { padding-left: 1.4rem; margin-bottom: 1.25rem; }
+  .steps li { padding: 0.2rem 0; }
+  :global(#ai .callout) { margin-bottom: 1.25rem; }
+  :global(#ai .callout p + p) { margin-top: 0.6rem; }
+  .copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+  pre {
+    max-height: 26rem; overflow-y: auto; padding: 1rem; margin-bottom: 0.75rem;
+    font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+    background: var(--color-bg); border: 1px solid var(--color-control); border-radius: var(--radius);
+  }
+  pre:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  h3 { font-size: 1.05rem; margin: 1.25rem 0 0.25rem; }
+  /* With scripts off there is no Copy button, so one click or long press selects the whole prompt. */
+  @media (scripting: none) { pre { user-select: all; -webkit-user-select: all; } }
+  @media print { pre { max-height: none; } .button { color: #000; background: none; } }
+  @media (max-width: 600px) { .papers { grid-template-columns: 1fr; } }
+</style>

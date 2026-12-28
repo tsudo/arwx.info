@@ -37,7 +37,7 @@ const slug = (title: string) => title.toLowerCase().replace(/[^a-z]+/g, '-');
         <ul>
           {section.items.map((item) => <li>{item}</li>)}
           {section.links?.map((link) => (
-            <li><a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>: {link.description}</li>
+            <li><a href={link.url} {...(link.url.startsWith('/') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>{link.label}</a>: {link.description}</li>
           ))}
         </ul>
       </details>
