@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /ops/
 Disallow: /ops
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 Sitemap: https://arwx.info/sitemap-index.xml
