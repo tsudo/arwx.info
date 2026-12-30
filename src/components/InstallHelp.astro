@@ -1,0 +1,58 @@
+---
+// How to put ARwx on an iPhone's Home Screen. iPhones give a page no install button, so it can only show the steps.
+// Shown on an iPhone that has not done it yet, and to anyone who opens /#install.
+// Steps and button names: https://support.apple.com/guide/iphone/iphea86e5236/ios (iOS 26 and 27)
+// and https://support.google.com/chrome/answer/15085120?co=GENIE.Platform%3DiOS. Read 30 December 2026.
+import Icon from './Icon.astro';
+---
+
+<details id="install" class="panel" hidden>
+  <summary>Add ARwx to your iPhone</summary>
+  <p>It gets an icon on your Home Screen and opens like an app. There is nothing to download.</p>
+  <h2>In Safari</h2>
+  <ol>
+    <li>Open <b>arwx.info</b> in Safari on your iPhone. Inside another app, such as Facebook or X, this does not work.</li>
+    <li>Tap <span class="key"><Icon name="ios-menu" size={18} /> the menu button</span> beside the address, then <b>Share</b>. If you already see <span class="key"><Icon name="ios-share" size={18} /> the Share button</span>, tap that.</li>
+    <li>Scroll down the list and tap <b>Add to Home Screen</b>. Not in the list? At its end, tap <b>Edit Actions</b> and add it.</li>
+    <li>Make sure that <b>Open as Web App</b> is on, then tap <b>Add</b>.</li>
+  </ol>
+  <h2>In Chrome</h2>
+  <p>Tap <span class="key"><Icon name="ios-share" size={18} /> Share</span> beside the address, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>
+  <p class="limit"><b>ARwx does not send warnings to your phone.</b> Keep <a href="/prepare/#alerts">emergency alerts</a> on and have a weather radio.</p>
+</details>
+
+<noscript><style is:inline>#install { display: block !important; }</style></noscript>
+
+<script is:inline>
+  (() => {
+    if (navigator.standalone === true) return; // already on the Home Screen
+    const help = document.getElementById('install');
+    if (/iPhone|iPod/.test(navigator.userAgent)) help.hidden = false;
+    // Moves the page once, when it is asked for. Never later: a storm warning may be on the screen by then.
+    const show = () => {
+      help.hidden = false;
+      help.open = true;
+      help.scrollIntoView({ behavior: 'instant' });
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      if (location.hash === '#install') show();
+      for (const link of document.querySelectorAll('a[href="/#install"]')) link.addEventListener('click', show);
+    });
+  })();
+</script>
+
+<style>
+  #install { margin: -1rem 0 2.25rem; padding-block: 0; }
+  #install[open] { padding-bottom: 1.25rem; }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; font-weight: 600; color: var(--color-link); cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; font-size: 1.5rem; font-weight: 400; line-height: 1; }
+  details[open] > summary::after { content: '−'; }
+  h2 { font-size: 1.05rem; margin: 1rem 0 0.35rem; }
+  ol { padding-left: 1.4rem; margin-bottom: 0.5rem; }
+  li { padding: 0.25rem 0; }
+  p + p { margin-top: 0.6rem; }
+  .key { white-space: nowrap; font-weight: 600; }
+  .key :global(.icon) { color: var(--color-link); vertical-align: -0.2em; }
+  .limit { padding: 0.75rem 0.9rem; background: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-radius: var(--radius); }
+</style>

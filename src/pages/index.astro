@@ -1,5 +1,6 @@
 ---
 import Icon from '../components/Icon.astro';
+import InstallHelp from '../components/InstallHelp.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import siteData from '../content/site.json';
 
@@ -64,6 +65,8 @@ const { tv } = page;
       </figcaption>
     </figure>
   </div>
+
+  <InstallHelp />
 
   {tv.live && (
     <a class="panel tv" href={tv.url}>

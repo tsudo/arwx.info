@@ -14,6 +14,7 @@ const year = new Date().getFullYear();
       <a href="/forecast/">Forecast</a>
       <a href="/prepare/">Prepare</a>
       <a href="/disaster-resources/">Disaster Resources</a>
+      <a href="/#install">Add to iPhone</a>
     </nav>
     <div class="footer-attribution">
       A <strong class="helpful-neighbor"><Icon name="heart-handshake" size={14} /> Helpful Neighbor</strong> project — <span class="built-by">built by</span> <a href={siteData.meta.authorUrl} target="_blank" rel="noopener">{siteData.meta.authorName}</a>
@@ -61,6 +62,7 @@ const year = new Date().getFullYear();
     grid-column: 1;
     grid-row: 1;
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-md);
   }
 
@@ -172,6 +174,7 @@ const year = new Date().getFullYear();
       justify-content: center;
     }
 
+    .footer-nav { justify-content: center; }
     .footer-attribution { grid-row: 2; }
     .footer-license { grid-row: 3; }
     .footer-links { grid-row: 4; }
