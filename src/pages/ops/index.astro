@@ -193,11 +193,14 @@ const E = ops.embeds;
       let forecastAt = 0; // when the forecast on screen was loaded, 0 for none
       let forecastTried = 0;
       let forecastFailed = false;
+      let forecastWait = 0; // until the next try
       const FORECAST_EVERY = 15 * 60000;
       const RETRY = 60000;
+      // Also true for a time that lies ahead: the clock was set back (as in scripts/pictures.js).
+      const past = (since, ms) => Date.now() < since || Date.now() - since >= ms;
       // For a reading, and for a forecast that cannot be renewed: it changes a few times a day.
       const WEATHER_MAX_AGE = 3 * 60 * 60000;
-      let reading = null; // the current conditions on screen: { place, at, parts, summary }
+      let reading = null; // the current conditions on screen: { place, at, temp, parts, summary }
       const clock = (ms) => {
         const today = new Date(ms).toDateString() === new Date().toDateString();
         return new Date(ms).toLocaleString('en-US', { ...(today ? {} : { weekday: 'short', month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' });
@@ -271,9 +274,11 @@ const E = ops.embeds;
         const isStale = () => myFetch !== fetchSeq;
         const asked = Date.now();
         forecastTried = asked;
+        forecastWait = RETRY;
         if (!renew) { forecastAt = 0; showLoading(); }
-        const failed = (msg) => {
+        const failed = (msg, wait = RETRY) => {
           forecastFailed = true;
+          forecastWait = wait;
           if (forecastAt) showTimes(); else showError(msg);
         };
         try {
@@ -283,9 +288,8 @@ const E = ops.embeds;
           );
           if (isStale()) return;
           if (!pointRes.ok) {
-            failed(pointRes.status === 404
-              ? 'Location outside NWS coverage (US only).'
-              : `NWS API error (${pointRes.status}).`);
+            if (pointRes.status === 404) failed('Location outside NWS coverage (US only).', FORECAST_EVERY);
+            else failed(`NWS API error (${pointRes.status}).`);
             return;
           }
           const pointJson = await pointRes.json();
@@ -332,14 +336,15 @@ const E = ops.embeds;
               const windDir = windCardinal(obs.windDirection?.value);
               const humidity = obs.relativeHumidity?.value != null ? Math.round(obs.relativeHumidity.value) : null;
               const desc = obs.textDescription || '';
+              const temp = tempF != null ? `${tempF}°F` : '';
               const parts = [];
-              if (tempF != null) parts.push(el('strong', null, `${tempF}°F`));
+              if (temp) parts.push(temp);
               if (desc) parts.push(desc);
               if (windMph != null) parts.push(windMph === 0 ? 'calm' : `wind ${windDir} ${windMph} mph`);
               if (humidity != null) parts.push(`RH ${humidity}%`);
-              const summary = [tempF != null && `${tempF}°F`, desc, windMph != null && (windMph === 0 ? 'calm' : `wind ${windDir} ${windMph}`)].filter(Boolean).join(', ');
+              const summary = [temp, desc, windMph != null && (windMph === 0 ? 'calm' : `wind ${windDir} ${windMph}`)].filter(Boolean).join(', ');
               const at = Date.parse(obs.timestamp);
-              if (parts.length && at) next = { place: formatCoord(state.lat, state.lon), at, parts, summary };
+              if (parts.length && at) next = { place: formatCoord(state.lat, state.lon), at, temp, parts, summary };
             }
           } catch (_) {
             next = reading;
@@ -390,6 +395,7 @@ const E = ops.embeds;
 
           forecastAt = asked;
           forecastFailed = false;
+          forecastWait = FORECAST_EVERY;
           showTimes();
           $('ops-fc-error').style.display = 'none';
           $('ops-fc-loading').style.display = 'none';
@@ -402,18 +408,20 @@ const E = ops.embeds;
 
       /** Says how old the weather on screen is, and drops a reading that is too old. */
       function showTimes() {
-        $('ops-fc-time').textContent = `${forecastFailed ? 'Could not renew. ' : ''}Loaded ${clock(forecastAt)}`;
+        const time = `${forecastFailed ? 'Could not renew. ' : ''}Loaded ${clock(forecastAt)}`;
+        if ($('ops-fc-time').textContent !== time) $('ops-fc-time').textContent = time;
         if (!reading) return;
-        if (Date.now() - reading.at >= WEATHER_MAX_AGE) reading = null;
+        // A station's clock may be a few minutes ahead of this one.
+        if (past(reading.at - 10 * 60000, WEATHER_MAX_AGE + 10 * 60000)) reading = null;
         const line = el('div', { class: 'ops-current-line' });
         if (!reading) line.append('No current reading.');
-        else [...reading.parts, `at ${clock(reading.at)}`].forEach((part, i) => line.append(i ? ' · ' : '', part));
+        else [...reading.parts, `at ${clock(reading.at)}`].forEach((part, i) => line.append(i ? ' · ' : '', part === reading.temp ? el('strong', null, part) : part));
         if (line.textContent !== $('ops-fc-current').textContent) $('ops-fc-current').replaceChildren(line);
       }
 
       function renewForecast() {
-        const old = forecastAt && Date.now() - forecastAt >= WEATHER_MAX_AGE;
-        if (old || (!document.hidden && Date.now() - forecastTried >= (forecastFailed ? RETRY : FORECAST_EVERY))) fetchForecast(!!forecastAt && !old);
+        const old = forecastAt && past(forecastAt, WEATHER_MAX_AGE);
+        if (old || (!document.hidden && past(forecastTried, forecastWait))) fetchForecast(!!forecastAt && !old);
         else if (forecastAt) showTimes();
       }
 
@@ -555,8 +563,7 @@ const E = ops.embeds;
         // The list stays, with its time, while a new one is fetched or cannot be, but not
         // past an hour. "No active alerts" goes as soon as a check fails or is overdue.
         const drop = () => { clearChildren(listEl); alertsAt = 0; };
-        const age = Date.now() - alertsAt;
-        if (age > 60 * 60000 || (age > 6 * 60000 && listEl.querySelector('.ops-alerts-empty'))) drop();
+        if (past(alertsAt, 60 * 60000) || (past(alertsAt, 6 * 60000) && listEl.querySelector('.ops-alerts-empty'))) drop();
         statusEl.textContent = alertsAt ? `updating… list is from ${alertsTime()}` : 'loading…';
         const failed = (why) => {
           if (mine !== alertsSeq) return;
@@ -643,7 +650,7 @@ const E = ops.embeds;
       // By the clock, not by long timers: those stand still while a computer sleeps.
       const tick = () => {
         renewForecast();
-        if (!document.hidden && Date.now() - alertsTried >= (alertsFailed ? RETRY : 5 * 60000)) loadAlerts();
+        if (!document.hidden && past(alertsTried, alertsFailed ? RETRY : 5 * 60000)) loadAlerts();
       };
       setInterval(tick, 5000);
       document.addEventListener('visibilitychange', tick);

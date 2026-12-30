@@ -149,3 +149,16 @@ test('a first failure says that there is no picture, and tries again', async () 
   await b.pass(RETRY_MS);
   assert.equal(b.asked.length, 2);
 });
+
+test('when the clock is set back, a picture from the time ahead goes and a new one is asked for', async () => {
+  const b = setup(good);
+  await b.tick();
+  b.sleep(-3 * 60 * MIN);
+  b.net.answer = down;
+  await b.pass(5000);
+  assert.equal(b.last().picture, null);
+  b.net.answer = good;
+  await b.pass(RETRY_MS + 5000);
+  assert.equal(b.last().kind, 'shown');
+  assert.ok(b.last().at <= b.now());
+});

@@ -11,6 +11,10 @@ export const MAX_AGE_MS = 60 * 60_000;
 export const TIMEOUT_MS = 3 * 60_000; // a picture can take more than a minute on a weak line
 export const RETRY_MS = 60_000;
 
+/** Whether `ms` have gone by since `since`. A time that lies ahead counts too: the
+ *  computer's clock was set back, and nothing can be said about the age. */
+export const past = (since, ms, now = Date.now()) => now < since || now - since >= ms;
+
 /** `load(url, signal)` gives a promise of the loaded picture. `render` gets { kind, at, picture }:
  *  kind is loading, shown, failed (an older picture stays) or none (nothing to show). */
 export function createPicture({ url, every, load, render, now = Date.now }) {
@@ -41,7 +45,7 @@ export function createPicture({ url, every, load, render, now = Date.now }) {
   }
 
   function dropOld() {
-    if (!picture || now() - at < MAX_AGE_MS) return false;
+    if (!picture || !past(at, MAX_AGE_MS, now())) return false;
     picture = null;
     at = 0;
     return true;
@@ -49,10 +53,9 @@ export function createPicture({ url, every, load, render, now = Date.now }) {
 
   /** Call this every few seconds. */
   function tick(mayAsk = true) {
-    if (dropOld()) show(running ? 'loading' : 'none');
-    const waited = now() - tried;
-    if (running && waited >= TIMEOUT_MS && !failed) { failed = true; show('failed'); }
-    if (mayAsk && waited >= (running ? TIMEOUT_MS : failed ? RETRY_MS : every)) renew();
+    if (dropOld()) show(failed ? 'none' : 'loading');
+    if (running && past(tried, TIMEOUT_MS, now()) && !failed) { failed = true; show('failed'); }
+    if (mayAsk && past(tried, running ? TIMEOUT_MS : failed ? RETRY_MS : every, now())) renew();
   }
 
   return { tick };
