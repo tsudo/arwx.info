@@ -9,31 +9,26 @@ const EVERY = 5 * MIN;
 /** A pretend browser: its own clock, timers and picture server. */
 function setup(answer) {
   let clock = T0;
-  let nextId = 1;
-  const timers = new Map();
   const views = [];
   const asked = [];
+  const signals = [];
   const net = { answer };
   const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
   const picture = createPicture({
     url: 'https://weather.example/radar.gif',
     every: EVERY,
-    load: (url) => { asked.push(url); return net.answer(url, asked.length); },
+    load: (url, signal) => { asked.push(url); signals.push(signal); return net.answer(url, asked.length); },
     render: (view) => views.push(view),
     now: () => clock,
-    setTimeout: (fn, ms, ...args) => { timers.set(nextId, { at: clock + ms, fn: () => fn(...args) }); return nextId++; },
-    clearTimeout: (id) => timers.delete(id),
   });
   return {
-    net, views, asked, flush,
+    net, views, asked, signals, flush, now: () => clock,
     last: () => views.at(-1),
     sleep: (ms) => { clock += ms; }, // time passes, but no timer runs
     async tick(mayAsk) { picture.tick(mayAsk); await flush(); },
     async pass(ms) { // awake: the page ticks every 5 seconds
       for (const end = clock + ms; clock < end;) {
         clock += 5000;
-        for (const [id, t] of timers) if (t.at <= clock) { timers.delete(id); t.fn(); }
-        await flush();
         picture.tick();
         await flush();
       }
@@ -95,20 +90,37 @@ test('after sleep an old picture goes at once, before the new one is here', asyn
   assert.equal(b.last().kind, 'loading');
 });
 
-test('no answer counts as a failure, and a late answer does not replace a newer one', async () => {
+test('no answer counts as a failure, is asked again, and does not replace a newer one', async () => {
   const b = setup(good);
   await b.tick();
   let late;
   b.net.answer = () => new Promise((done) => { late = done; });
-  await b.pass(EVERY + TIMEOUT_MS);
-  assert.equal(b.last().kind, 'failed');
+  await b.pass(EVERY + TIMEOUT_MS - 5000);
+  assert.equal(b.last().kind, 'shown');
   b.net.answer = good;
-  await b.pass(RETRY_MS);
+  await b.pass(5000);
+  assert.ok(b.views.some((v) => v.kind === 'failed' && v.at === T0));
+  assert.deepEqual(b.signals.map((s) => s.aborted), [false, true, false]);
   const now = b.last();
   assert.equal(now.kind, 'shown');
   late('late picture');
   await b.flush();
   assert.deepEqual(b.last(), now);
+});
+
+test('on a weak line a picture that takes 100 seconds is shown, with the time it was asked for', async () => {
+  let b;
+  const slow = () => { const due = b.now() + 100_000; return new Promise((done) => { b.waiting = { due, done }; }); };
+  b = setup(slow);
+  await b.tick();
+  for (let i = 0; i < 12 * 60; i++) { // an hour
+    await b.pass(5000);
+    if (b.waiting && b.now() >= b.waiting.due) { b.waiting.done('slow picture'); b.waiting = null; await b.flush(); }
+  }
+  assert.equal(b.last().picture, 'slow picture');
+  assert.ok(b.now() - b.last().at <= EVERY + 100_000);
+  assert.equal(b.asked.length, 13);
+  assert.ok(!b.signals.some((s) => s.aborted));
 });
 
 test('an answer that slept with the computer is not shown as new', async () => {

@@ -1,55 +1,58 @@
 // Pictures that other sites draw again and again: radar, warnings, outlooks.
 // The rules this must never break:
-//   1. Every picture on screen says when it was loaded.
+//   1. Every picture on screen says when it was asked for.
 //   2. A picture that cannot be renewed stays, and says so, but not past MAX_AGE_MS.
-//   3. An answer that comes after a newer request is ignored.
+//   3. A slow answer is used for as long as nothing newer has been asked for.
+// It has no timers: the page calls tick(), and everything goes by the clock, so that
+// it is right again as soon as a computer wakes up.
 // This file touches no page elements, so tests/pictures.test.js can run it in Node.
 
 export const MAX_AGE_MS = 60 * 60_000;
-export const TIMEOUT_MS = 60_000;
+export const TIMEOUT_MS = 3 * 60_000; // a picture can take more than a minute on a weak line
 export const RETRY_MS = 60_000;
 
-/** `load(url)` gives a promise of the loaded picture. `render` gets { kind, at, picture }:
+/** `load(url, signal)` gives a promise of the loaded picture. `render` gets { kind, at, picture }:
  *  kind is loading, shown, failed (an older picture stays) or none (nothing to show). */
-export function createPicture({ url, every, load, render, now = Date.now, setTimeout, clearTimeout }) {
+export function createPicture({ url, every, load, render, now = Date.now }) {
   let picture = null;
   let at = 0; // when the picture on screen was asked for, 0 for none
   let tried = -Infinity;
-  let turn = 0;
-  let busy = false;
+  let running = null; // the request under way
   let failed = false;
 
   const show = (kind) => render({ kind: picture || kind === 'loading' ? kind : 'none', at, picture });
 
   async function renew() {
-    const mine = ++turn;
-    const asked = now();
-    tried = asked;
-    busy = true;
-    if (!picture) show('loading');
-    let timer;
+    running?.abort();
+    const mine = running = new AbortController();
+    const asked = tried = now();
+    if (!picture && !failed) show('loading');
     let next = null;
     try {
-      next = await Promise.race([
-        // A new address each time: a browser may hand out its saved copy for the old one.
-        load(`${url}${url.includes('?') ? '&' : '?'}t=${Math.floor(asked / 1000)}`),
-        new Promise((_, fail) => { timer = setTimeout(fail, TIMEOUT_MS, new Error('no answer')); }),
-      ]);
+      // A new address each time: a browser may hand out its saved copy for the old one.
+      next = await load(`${url}${url.includes('?') ? '&' : '?'}t=${Math.floor(asked / 1000)}`, mine.signal);
     } catch { /* said below */ }
-    clearTimeout(timer);
-    if (mine !== turn) return;
-    busy = false;
+    if (mine !== running) return;
+    running = null;
     failed = !next;
     if (next) { picture = next; at = asked; } else tried = now();
+    dropOld(); // an answer that slept with the computer can be too old already
     show(failed ? 'failed' : 'shown');
-    tick(false); // an answer that slept with the computer can be too old already
   }
 
-  /** Call this often. After sleep, no timer has run, so it goes by the clock. */
+  function dropOld() {
+    if (!picture || now() - at < MAX_AGE_MS) return false;
+    picture = null;
+    at = 0;
+    return true;
+  }
+
+  /** Call this every few seconds. */
   function tick(mayAsk = true) {
-    if (picture && now() - at >= MAX_AGE_MS) { picture = null; at = 0; show(busy ? 'loading' : 'none'); }
-    if (!mayAsk) return;
-    if (now() - tried >= (busy ? TIMEOUT_MS : failed ? RETRY_MS : every)) renew();
+    if (dropOld()) show(running ? 'loading' : 'none');
+    const waited = now() - tried;
+    if (running && waited >= TIMEOUT_MS && !failed) { failed = true; show('failed'); }
+    if (mayAsk && waited >= (running ? TIMEOUT_MS : failed ? RETRY_MS : every)) renew();
   }
 
   return { tick };

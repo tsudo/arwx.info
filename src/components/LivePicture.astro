@@ -33,19 +33,23 @@ const { title, img, alt, link, every, framed = false } = Astro.props;
     return new Date(ms).toLocaleString('en-US', { ...(today ? {} : { weekday: 'short' }), hour: 'numeric', minute: '2-digit' });
   };
 
-  const pictures = [...document.querySelectorAll<HTMLElement>('[data-picture]')].map((figure) => {
+  // Only what is on or near the screen is asked for.
+  const near = new Set<Element>();
+  const figures = [...document.querySelectorAll<HTMLElement>('[data-picture]')];
+  const pictures = figures.map((figure) => {
     const frame = figure.querySelector('.ops-pic')!;
     const note = figure.querySelector('.ops-pic-note')!;
     const time = figure.querySelector('.ops-pic-time')!;
     return createPicture({
       url: figure.dataset.picture!,
       every: Number(figure.dataset.every) * 60_000,
-      load: (url: string) => new Promise((done, fail) => {
+      load: (url: string, signal: AbortSignal) => new Promise((done, fail) => {
         const img = new Image();
         img.referrerPolicy = 'no-referrer';
         img.alt = figure.dataset.alt!;
         img.onload = () => done(img);
         img.onerror = fail;
+        signal.addEventListener('abort', () => { if (!img.complete) img.src = ''; fail(); });
         img.src = url;
       }),
       render: ({ kind, at, picture }: { kind: string; at: number; picture: HTMLImageElement | null }) => {
@@ -54,13 +58,15 @@ const { title, img, alt, link, every, framed = false } = Astro.props;
         if (frame.firstElementChild !== next) frame.replaceChildren(next);
         time.textContent = !picture ? '' : `${kind === 'failed' ? 'Could not renew. ' : ''}Loaded ${clock(at)}`;
       },
-      setTimeout: (...args: Parameters<typeof window.setTimeout>) => window.setTimeout(...args),
-      clearTimeout: (id: number) => window.clearTimeout(id),
     });
   });
 
-  const tick = () => pictures.forEach((p) => p.tick(!document.hidden));
-  tick();
+  const tick = () => pictures.forEach((p, i) => p.tick(!document.hidden && near.has(figures[i])));
+  const watch = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) { if (isIntersecting) near.add(target); else near.delete(target); }
+    tick();
+  }, { rootMargin: '600px' });
+  figures.forEach((figure) => watch.observe(figure));
   setInterval(tick, 5000);
   document.addEventListener('visibilitychange', tick);
 </script>
