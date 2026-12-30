@@ -11,31 +11,33 @@ import Icon from './Icon.astro';
   <p>It gets an icon on your Home Screen and opens like an app. There is nothing to download.</p>
   <h2>In Safari</h2>
   <ol>
+    <li>Open <b>arwx.info</b> in Safari on your iPhone. Inside another app, such as Facebook or X, this does not work.</li>
     <li>Tap <span class="key"><Icon name="ios-menu" size={18} /> the menu button</span> beside the address, then <b>Share</b>. If you already see <span class="key"><Icon name="ios-share" size={18} /> the Share button</span>, tap that.</li>
-    <li>Scroll down the list and tap <b>Add to Home Screen</b>.</li>
-    <li>Leave <b>Open as Web App</b> on and tap <b>Add</b>.</li>
+    <li>Scroll down the list and tap <b>Add to Home Screen</b>. Not in the list? At its end, tap <b>Edit Actions</b> and add it.</li>
+    <li>Make sure that <b>Open as Web App</b> is on, then tap <b>Add</b>.</li>
   </ol>
-  <p class="small">Not in the list? At its end, tap <b>Edit Actions</b> and add it.</p>
   <h2>In Chrome</h2>
   <p>Tap <span class="key"><Icon name="ios-share" size={18} /> Share</span> beside the address, then <b>Add to Home Screen</b>, then <b>Add</b>.</p>
-  <p class="small">Inside another app, such as Facebook or X? Open arwx.info in Safari first.</p>
   <p class="limit"><b>ARwx does not send warnings to your phone.</b> Keep <a href="/prepare/#alerts">emergency alerts</a> on and have a weather radio.</p>
 </details>
 
+<noscript><style is:inline>#install { display: block !important; }</style></noscript>
+
 <script is:inline>
   (() => {
+    if (navigator.standalone === true) return; // already on the Home Screen
     const help = document.getElementById('install');
-    const installed = navigator.standalone === true;
-    if (/iPhone|iPod/.test(navigator.userAgent) && !installed) help.hidden = false;
-    const asked = () => {
-      if (location.hash !== '#install') return;
+    if (/iPhone|iPod/.test(navigator.userAgent)) help.hidden = false;
+    // Moves the page once, when it is asked for. Never later: a storm warning may be on the screen by then.
+    const show = () => {
       help.hidden = false;
       help.open = true;
       help.scrollIntoView({ behavior: 'instant' });
     };
-    addEventListener('hashchange', asked);
-    addEventListener('load', asked);
-    asked();
+    document.addEventListener('DOMContentLoaded', () => {
+      if (location.hash === '#install') show();
+      for (const link of document.querySelectorAll('a[href="/#install"]')) link.addEventListener('click', show);
+    });
   })();
 </script>
 
