@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/Icon.astro';
+import LivePicture from '../../components/LivePicture.astro';
 import site from '../../content/site.json';
 import ops from '../../content/ops.json';
 import airports from '../../content/airports.json';
@@ -70,6 +71,7 @@ const E = ops.embeds;
           <div class="ops-fc-meta">
             <span id="ops-fc-cwa"></span>
             <span id="ops-fc-coord"></span>
+            <span id="ops-fc-time"></span>
           </div>
         </div>
         <div id="ops-fc-current" class="ops-fc-current"></div>
@@ -92,20 +94,8 @@ const E = ops.embeds;
   <section class="ops-section">
     <h2 class="ops-section-h"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Active now</h2>
     <div class="ops-embed-grid two-col">
-      <figure class="ops-embed">
-        <img src={E.radarCONUS.img} alt={E.radarCONUS.alt} loading="eager" referrerpolicy="no-referrer" />
-        <figcaption>
-          <strong>Radar</strong>
-          <a href={E.radarCONUS.linkUrl} target="_blank" rel="noopener noreferrer">Open →</a>
-        </figcaption>
-      </figure>
-      <figure class="ops-embed">
-        <img src={E.nationalWarnings.img} alt={E.nationalWarnings.alt} loading="eager" referrerpolicy="no-referrer" />
-        <figcaption>
-          <strong>Watch/Warn</strong>
-          <a href={E.nationalWarnings.sourceUrl} target="_blank" rel="noopener noreferrer">Open →</a>
-        </figcaption>
-      </figure>
+      <LivePicture title="Radar" img={E.radarCONUS.img} alt={E.radarCONUS.alt} link={E.radarCONUS.linkUrl} every={5} />
+      <LivePicture title="Watch/Warn" img={E.nationalWarnings.img} alt={E.nationalWarnings.alt} link={E.nationalWarnings.sourceUrl} every={5} />
     </div>
     <div id="ops-alerts" class="ops-alerts">
       <div class="ops-alerts-head">
@@ -120,20 +110,8 @@ const E = ops.embeds;
   <section class="ops-section">
     <h2 class="ops-section-h"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Severe outlook</h2>
     <div class="ops-embed-grid two-col">
-      <figure class="ops-embed">
-        <img src={E.spcDay1.img} alt={E.spcDay1.alt} loading="lazy" referrerpolicy="no-referrer" />
-        <figcaption>
-          <strong>{E.spcDay1.title}</strong>
-          <a href={E.spcDay1.linkUrl} target="_blank" rel="noopener noreferrer">Open →</a>
-        </figcaption>
-      </figure>
-      <figure class="ops-embed">
-        <img src={E.spcDay2.img} alt={E.spcDay2.alt} loading="lazy" referrerpolicy="no-referrer" />
-        <figcaption>
-          <strong>{E.spcDay2.title}</strong>
-          <a href={E.spcDay2.linkUrl} target="_blank" rel="noopener noreferrer">Open →</a>
-        </figcaption>
-      </figure>
+      <LivePicture title={E.spcDay1.title} img={E.spcDay1.img} alt={E.spcDay1.alt} link={E.spcDay1.linkUrl} every={15} />
+      <LivePicture title={E.spcDay2.title} img={E.spcDay2.img} alt={E.spcDay2.alt} link={E.spcDay2.linkUrl} every={15} />
     </div>
     <ul class="ops-link-list ops-link-list-grid">
       {ops.severe.links.map((link) => (
@@ -151,24 +129,8 @@ const E = ops.embeds;
   <section class="ops-section">
     <h2 class="ops-section-h"><i class="fa-solid fa-hurricane" aria-hidden="true"></i> Tropical (NHC)</h2>
     <div class="ops-embed-grid two-col align-rows">
-      <figure class="ops-embed nhc">
-        <div class="ops-embed-img-wrap">
-          <img src={E.nhcAtl7d.img} alt={E.nhcAtl7d.alt} loading="lazy" referrerpolicy="no-referrer" />
-        </div>
-        <figcaption>
-          <strong>Atlantic 7-day</strong>
-          <a href={E.nhcAtl7d.linkUrl} target="_blank" rel="noopener noreferrer">Open →</a>
-        </figcaption>
-      </figure>
-      <figure class="ops-embed nhc">
-        <div class="ops-embed-img-wrap">
-          <img src={E.nhcPac7d.img} alt={E.nhcPac7d.alt} loading="lazy" referrerpolicy="no-referrer" />
-        </div>
-        <figcaption>
-          <strong>E. Pacific 7-day</strong>
-          <a href={E.nhcPac7d.linkUrl} target="_blank" rel="noopener noreferrer">Open →</a>
-        </figcaption>
-      </figure>
+      <LivePicture title="Atlantic 7-day" img={E.nhcAtl7d.img} alt={E.nhcAtl7d.alt} link={E.nhcAtl7d.linkUrl} every={30} framed />
+      <LivePicture title="E. Pacific 7-day" img={E.nhcPac7d.img} alt={E.nhcPac7d.alt} link={E.nhcPac7d.linkUrl} every={30} framed />
     </div>
     <div class="ops-link-row">
       <a href="https://www.nhc.noaa.gov/" target="_blank" rel="noopener noreferrer">NHC home</a>
@@ -224,13 +186,32 @@ const E = ops.embeds;
       const $ = (id) => document.getElementById(id);
 
       const state = { lat: opsDefault.lat, lon: opsDefault.lon, name: opsDefault.name };
-      let lastShareText = '';
+      let share = null; // { place, lines } of the forecast on screen
       let lastNwsUrl = '';
       let fetchSeq = 0;
+      let placeSeq = 0;
+      let forecastAt = 0; // when the forecast on screen was loaded, 0 for none
+      let forecastTried = 0;
+      let forecastFailed = false;
+      let forecastWait = 0; // until the next try
+      const FORECAST_EVERY = 15 * 60000;
+      const RETRY = 60000;
+      // Also true for a time that lies ahead: the clock was set back (as in scripts/pictures.js).
+      const past = (since, ms) => Date.now() < since || Date.now() - since >= ms;
+      // For a reading, and for a forecast that cannot be renewed: it changes a few times a day.
+      const WEATHER_MAX_AGE = 3 * 60 * 60000;
+      let reading = null; // the current conditions on screen: { place, at, temp, parts, summary }
+      const clock = (ms) => {
+        const today = new Date(ms).toDateString() === new Date().toDateString();
+        return new Date(ms).toLocaleString('en-US', { ...(today ? {} : { weekday: 'short', month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' });
+      };
 
       // Defense in depth: never send /ops URL as Referer to third-party APIs.
       // signal is made anew for each request, so that none can wait for ever.
       const FETCH_OPTS = { headers: API_HEADERS, referrerPolicy: 'no-referrer', get signal() { return AbortSignal.timeout(15000); } };
+
+      // For what must be new: the browser may otherwise hand out its saved copy for an hour.
+      const fresh = () => ({ ...FETCH_OPTS, cache: 'no-store' });
 
       const cToF = (c) => c == null ? null : Math.round(c * 9 / 5 + 32);
       const kmhToMph = (kmh) => kmh == null ? null : Math.round(kmh / 1.609344); // NWS observations are in km/h
@@ -257,6 +238,7 @@ const E = ops.embeds;
       function clearChildren(parent) { while (parent.firstChild) parent.removeChild(parent.firstChild); }
 
       function setLocation(lat, lon, name, status) {
+        placeSeq++;
         state.lat = +lat;
         state.lon = +lon;
         state.name = name;
@@ -286,10 +268,19 @@ const E = ops.embeds;
         $('ops-fc-loading').style.display = 'block';
       }
 
-      async function fetchForecast() {
+      // renew: the forecast on screen stays, with its time, until the new one is here.
+      async function fetchForecast(renew = false) {
         const myFetch = ++fetchSeq;
         const isStale = () => myFetch !== fetchSeq;
-        showLoading();
+        const asked = Date.now();
+        forecastTried = asked;
+        forecastWait = RETRY;
+        if (!renew) { forecastAt = 0; showLoading(); }
+        const failed = (msg, wait = RETRY) => {
+          forecastFailed = true;
+          forecastWait = wait;
+          if (forecastAt) showTimes(); else showError(msg);
+        };
         try {
           const pointRes = await fetch(
             `https://api.weather.gov/points/${state.lat.toFixed(4)},${state.lon.toFixed(4)}`,
@@ -297,85 +288,75 @@ const E = ops.embeds;
           );
           if (isStale()) return;
           if (!pointRes.ok) {
-            showError(pointRes.status === 404
-              ? 'Location outside NWS coverage (US only).'
-              : `NWS API error (${pointRes.status}).`);
+            if (pointRes.status === 404) failed('Location outside NWS coverage (US only).', FORECAST_EVERY);
+            else failed(`NWS API error (${pointRes.status}).`);
             return;
           }
           const pointJson = await pointRes.json();
+          if (isStale()) return;
           const point = pointJson?.properties;
           if (!point?.forecast) {
-            showError('NWS returned an unexpected response. Try a different location.');
+            failed('NWS returned an unexpected response. Try a different location.');
             return;
           }
           lastNwsUrl = `https://forecast.weather.gov/MapClick.php?lat=${state.lat}&lon=${state.lon}`;
           $('ops-nws-link').href = lastNwsUrl;
 
           const [fcRes, stationsRes] = await Promise.all([
-            fetch(point.forecast, FETCH_OPTS),
+            fetch(point.forecast, fresh()),
             point.observationStations ? fetch(point.observationStations, FETCH_OPTS).catch(() => null) : null,
           ]);
           if (isStale()) return;
 
-          if (!fcRes.ok) { showError(`Could not fetch forecast (${fcRes.status}).`); return; }
+          if (!fcRes.ok) { failed(`Could not fetch forecast (${fcRes.status}).`); return; }
           const fcJson = await fcRes.json();
           if (isStale()) return;
-          const periods = fcJson?.properties?.periods;
-          if (!Array.isArray(periods) || periods.length === 0) {
-            showError('NWS returned no forecast periods for this location.');
+          const periods = fcJson?.properties?.periods?.filter?.((p) => !(Date.parse(p.endTime) <= Date.now()));
+          if (!periods?.length) {
+            failed('NWS returned no forecast periods for this location.');
             return;
           }
 
           const locName = point.relativeLocation?.properties;
           const cityState = locName ? `${locName.city}, ${locName.state}` : state.name;
           const cwa = point.cwa || '';
+
+          // Current conditions. A reading that could not be renewed stays while it is not old.
+          let next = null;
+          let noReading = 'No current reading nearby.';
+          try {
+            if (!stationsRes?.ok) throw new Error('no list of stations');
+            const stationId = (await stationsRes.json()).features?.[0]?.id;
+            if (stationId) {
+              const obsRes = await fetch(`${stationId}/observations/latest`, fresh());
+              if (!obsRes.ok) throw new Error('no reading');
+              const obs = (await obsRes.json()).properties;
+              const tempF = cToF(obs.temperature?.value);
+              const windMph = kmhToMph(obs.windSpeed?.value);
+              const windDir = windCardinal(obs.windDirection?.value);
+              const humidity = obs.relativeHumidity?.value != null ? Math.round(obs.relativeHumidity.value) : null;
+              const desc = obs.textDescription || '';
+              const temp = tempF != null ? `${tempF}°F` : '';
+              const parts = [];
+              if (temp) parts.push(temp);
+              if (desc) parts.push(desc);
+              if (windMph != null) parts.push(windMph === 0 ? 'calm' : `wind ${windDir} ${windMph} mph`);
+              if (humidity != null) parts.push(`RH ${humidity}%`);
+              const summary = [temp, desc, windMph != null && (windMph === 0 ? 'calm' : `wind ${windDir} ${windMph}`)].filter(Boolean).join(', ');
+              const at = Date.parse(obs.timestamp);
+              if (parts.length && at) next = { place: formatCoord(state.lat, state.lon), at, temp, parts, summary };
+            }
+          } catch (_) {
+            next = reading;
+            noReading = 'Could not get the current reading.';
+          }
+          if (isStale()) return;
+          reading = next?.place === formatCoord(state.lat, state.lon) ? next : null;
+          $('ops-fc-current').replaceChildren(el('div', { class: 'ops-current-line' }, noReading));
+
           $('ops-fc-cityname').textContent = cityState;
           $('ops-fc-cwa').textContent = cwa ? `NWS ${cwa}` : '';
           $('ops-fc-coord').textContent = formatCoord(state.lat, state.lon);
-
-          // Current conditions — build with DOM (textContent only)
-          const currentEl = $('ops-fc-current');
-          clearChildren(currentEl);
-          let currentSummary = '';
-          if (stationsRes && stationsRes.ok) {
-            try {
-              const stations = await stationsRes.json();
-              if (isStale()) return;
-              const stationId = stations.features?.[0]?.id;
-              if (stationId) {
-                const obsRes = await fetch(`${stationId}/observations/latest`, FETCH_OPTS);
-                if (isStale()) return;
-                if (obsRes.ok) {
-                  const obs = (await obsRes.json()).properties;
-                  if (isStale()) return;
-                  const tempF = cToF(obs.temperature?.value);
-                  const windMph = kmhToMph(obs.windSpeed?.value);
-                  const windDir = windCardinal(obs.windDirection?.value);
-                  const humidity = obs.relativeHumidity?.value != null ? Math.round(obs.relativeHumidity.value) : null;
-                  const desc = obs.textDescription || '';
-
-                  const line = el('div', { class: 'ops-current-line' });
-                  const parts = [];
-                  if (tempF != null) parts.push(el('strong', null, `${tempF}°F`));
-                  if (desc) parts.push(desc);
-                  if (windMph != null) parts.push(windMph === 0 ? 'calm' : `wind ${windDir} ${windMph} mph`);
-                  if (humidity != null) parts.push(`RH ${humidity}%`);
-                  parts.forEach((p, i) => {
-                    if (i > 0) line.appendChild(document.createTextNode(' · '));
-                    line.appendChild(typeof p === 'string' ? document.createTextNode(p) : p);
-                  });
-                  currentEl.appendChild(line);
-
-                  const summaryParts = [];
-                  if (tempF != null) summaryParts.push(`${tempF}°F`);
-                  if (desc) summaryParts.push(desc);
-                  if (windMph != null) summaryParts.push(windMph === 0 ? 'calm' : `wind ${windDir} ${windMph}`);
-                  currentSummary = summaryParts.join(', ');
-                }
-              }
-            } catch (_) { /* current conditions are nice-to-have */ }
-          }
-          if (isStale()) return;
 
           // Forecast: days 1-4 (periods 0-7) full-size cards; periods 8+ compact rows.
           const periodsEl = $('ops-fc-periods');
@@ -408,25 +389,47 @@ const E = ops.embeds;
           periodsEl.appendChild(fullGrid);
           if (tailList.childNodes.length > 0) periodsEl.appendChild(tailList);
 
-          // Build share text (plain text — no HTML)
-          const today = periods[0];
-          const tonight = periods[1];
-          const shareLines = [`${cityState} — ${currentSummary || 'current conditions unavailable'}`];
-          if (today) shareLines.push(`${today.name}: ${today.shortForecast}, ${today.temperature}°${today.temperatureUnit}`);
-          if (tonight) shareLines.push(`${tonight.name}: ${tonight.shortForecast}, ${tonight.temperature}°${tonight.temperatureUnit}`);
-          shareLines.push(`Forecast: ${lastNwsUrl}`);
-          lastShareText = shareLines.join('\n');
+          // For the share text (plain text — no HTML)
+          const lines = periods.slice(0, 2).map((p) => `${p.name}: ${p.shortForecast}, ${p.temperature}°${p.temperatureUnit}`);
+          share = { place: cityState, lines: [...lines, `Forecast: ${lastNwsUrl}`] };
 
+          forecastAt = asked;
+          forecastFailed = false;
+          forecastWait = FORECAST_EVERY;
+          showTimes();
+          $('ops-fc-error').style.display = 'none';
           $('ops-fc-loading').style.display = 'none';
           $('ops-fc-result').style.display = 'block';
         } catch (err) {
           if (isStale()) return; // an abandoned lookup must not replace the current one
-          showError(err.name === 'TimeoutError' ? 'The National Weather Service is slow to answer right now. Try again.' : 'Network error fetching NWS data.');
+          failed(err.name === 'TimeoutError' ? 'The National Weather Service is slow to answer right now. Try again.' : 'Network error fetching NWS data.');
         }
       }
 
+      /** Says how old the weather on screen is, and drops a reading that is too old. */
+      function showTimes() {
+        const time = `${forecastFailed ? 'Could not renew. ' : ''}Loaded ${clock(forecastAt)}`;
+        if ($('ops-fc-time').textContent !== time) $('ops-fc-time').textContent = time;
+        if (!reading) return;
+        // A station's clock may be a few minutes ahead of this one.
+        if (past(reading.at - 10 * 60000, WEATHER_MAX_AGE + 10 * 60000)) reading = null;
+        const line = el('div', { class: 'ops-current-line' });
+        if (!reading) line.append('No current reading.');
+        else [...reading.parts, `at ${clock(reading.at)}`].forEach((part, i) => line.append(i ? ' · ' : '', part === reading.temp ? el('strong', null, part) : part));
+        if (line.textContent !== $('ops-fc-current').textContent) $('ops-fc-current').replaceChildren(line);
+      }
+
+      function renewForecast() {
+        const old = forecastAt && past(forecastAt, WEATHER_MAX_AGE);
+        if (old || (!document.hidden && past(forecastTried, forecastWait))) fetchForecast(!!forecastAt && !old);
+        else if (forecastAt) showTimes();
+      }
+
       $('ops-share-btn').addEventListener('click', async () => {
-        if (!lastShareText) return;
+        if (!share) return;
+        showTimes(); // an old reading is not shared
+        const now = reading ? `${reading.summary || 'current reading'} at ${clock(reading.at)}` : 'current conditions unavailable';
+        const lastShareText = [`${share.place} — ${now}`, ...share.lines].join('\n');
         const confirm = $('ops-share-confirm');
         const showCopied = () => {
           confirm.style.display = 'inline';
@@ -475,24 +478,27 @@ const E = ops.embeds;
             return;
           }
         }
+        const mine = ++placeSeq;
         $('ops-current-status').textContent = 'searching…';
         try {
           const res = await fetch(
             `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1&countrycodes=us`,
             FETCH_OPTS
           );
+          if (mine !== placeSeq) return;
           if (!res.ok) {
             $('ops-current-status').textContent = `search failed (${res.status})`;
             return;
           }
           const results = await res.json();
+          if (mine !== placeSeq) return;
           if (!Array.isArray(results) || !results.length) {
             $('ops-current-status').textContent = 'not found';
             return;
           }
           setLocation(results[0].lat, results[0].lon, q, '');
         } catch (_) {
-          $('ops-current-status').textContent = 'search failed';
+          if (mine === placeSeq) $('ops-current-status').textContent = 'search failed';
         }
       }
       $('ops-search-btn').addEventListener('click', runSearch);
@@ -500,10 +506,11 @@ const E = ops.embeds;
 
       $('ops-locate-btn').addEventListener('click', () => {
         if (!navigator.geolocation) { $('ops-current-status').textContent = 'geolocation unsupported'; return; }
+        const mine = ++placeSeq;
         $('ops-current-status').textContent = 'locating…';
         navigator.geolocation.getCurrentPosition(
-          (pos) => setLocation(pos.coords.latitude, pos.coords.longitude, 'My location', ''),
-          () => { $('ops-current-status').textContent = 'location denied'; },
+          (pos) => { if (mine === placeSeq) setLocation(pos.coords.latitude, pos.coords.longitude, 'My location', ''); },
+          () => { if (mine === placeSeq) $('ops-current-status').textContent = 'location denied'; },
           { timeout: 10000, maximumAge: 60000 }
         );
       });
@@ -511,10 +518,10 @@ const E = ops.embeds;
       // Show the default place at once: the browser's location question may never be
       // answered. A position replaces it only if no other place was chosen meanwhile.
       setLocation(opsDefault.lat, opsDefault.lon, opsDefault.name, '');
-      const first = fetchSeq;
+      const first = placeSeq;
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
-          (pos) => { if (fetchSeq === first) setLocation(pos.coords.latitude, pos.coords.longitude, 'My location', ''); },
+          (pos) => { if (placeSeq === first) setLocation(pos.coords.latitude, pos.coords.longitude, 'My location', ''); },
           () => {},
           { timeout: 5000, maximumAge: 300000 }
         );
@@ -545,23 +552,22 @@ const E = ops.embeds;
 
       let alertsAt = 0; // when the list on screen was fetched, 0 for no list
       let alertsSeq = 0;
-      const alertsTime = () => {
-        const at = new Date(alertsAt);
-        const today = at.toDateString() === new Date(Date.now()).toDateString();
-        return at.toLocaleString('en-US', { ...(today ? {} : { weekday: 'short', month: 'short', day: 'numeric' }), hour: 'numeric', minute: '2-digit' });
-      };
+      let alertsTried = 0;
+      let alertsFailed = false;
+      const alertsTime = () => clock(alertsAt);
       async function loadAlerts() {
         const mine = ++alertsSeq;
+        alertsTried = Date.now();
         const statusEl = $('ops-alerts-status');
         const listEl = $('ops-alerts-list');
         // The list stays, with its time, while a new one is fetched or cannot be, but not
         // past an hour. "No active alerts" goes as soon as a check fails or is overdue.
         const drop = () => { clearChildren(listEl); alertsAt = 0; };
-        const age = Date.now() - alertsAt;
-        if (age > 60 * 60000 || (age > 6 * 60000 && listEl.querySelector('.ops-alerts-empty'))) drop();
+        if (past(alertsAt, 60 * 60000) || (past(alertsAt, 6 * 60000) && listEl.querySelector('.ops-alerts-empty'))) drop();
         statusEl.textContent = alertsAt ? `updating… list is from ${alertsTime()}` : 'loading…';
         const failed = (why) => {
           if (mine !== alertsSeq) return;
+          alertsFailed = true;
           if (listEl.querySelector('.ops-alerts-empty')) drop();
           statusEl.textContent = alertsAt ? `could not update (${why}). List is from ${alertsTime()}` : `could not check alerts (${why})`;
         };
@@ -576,7 +582,8 @@ const E = ops.embeds;
           if (mine !== alertsSeq) return;
           if (!Array.isArray(data.features)) { failed('unexpected answer'); return; }
           const features = data.features.filter((f) => f.properties?.messageType !== 'Cancel');
-          alertsAt = Date.now();
+          alertsAt = alertsTried;
+          alertsFailed = false;
           clearChildren(listEl);
 
           // Group by event type; collect affected state abbreviations
@@ -640,12 +647,13 @@ const E = ops.embeds;
         }
       }
       loadAlerts();
-      // Refresh every 5 minutes
-      setInterval(loadAlerts, 5 * 60 * 1000);
-      // and on coming back to the page after longer than that, such as after sleep.
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && Date.now() - alertsAt > 5 * 60000) loadAlerts();
-      });
+      // By the clock, not by long timers: those stand still while a computer sleeps.
+      const tick = () => {
+        renewForecast();
+        if (!document.hidden && past(alertsTried, alertsFailed ? RETRY : 5 * 60000)) loadAlerts();
+      };
+      setInterval(tick, 5000);
+      document.addEventListener('visibilitychange', tick);
     });
   </script>
 </BaseLayout>
@@ -798,6 +806,10 @@ const E = ops.embeds;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .ops-pic-words { display: flex; flex-direction: column; min-width: 0; }
+  .ops-pic-time { min-height: 1.2em; font-size: 0.75rem; color: var(--color-text-muted); }
+  .ops-pic-note { margin: 0; padding: var(--space-lg); min-height: 200px; font-size: 0.875rem; color: var(--color-text-muted); }
+  .ops-embed-img-wrap .ops-pic-note { min-height: 0; color: #444; }
   .ops-embed figcaption a {
     color: var(--color-link);
     text-decoration: none;

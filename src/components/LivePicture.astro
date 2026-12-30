@@ -1,0 +1,72 @@
+---
+// A picture that another site keeps drawing again. It is renewed, and says when it was loaded.
+interface Props {
+  title: string;
+  img: string;
+  alt: string;
+  link: string;
+  /** Minutes between two pictures */
+  every: number;
+  framed?: boolean;
+}
+const { title, img, alt, link, every, framed = false } = Astro.props;
+---
+
+<figure class="ops-embed" data-picture={img} data-alt={alt} data-every={every}>
+  <div class:list={['ops-pic', { 'ops-embed-img-wrap': framed }]}>
+    <p class="ops-pic-note">Loading…</p>
+  </div>
+  <figcaption>
+    <span class="ops-pic-words">
+      <strong>{title}</strong>
+      <span class="ops-pic-time"></span>
+    </span>
+    <a href={link} target="_blank" rel="noopener noreferrer">Open →</a>
+  </figcaption>
+</figure>
+
+<script>
+  import { createPicture } from '../scripts/pictures.js';
+
+  const clock = (ms: number) => {
+    const today = new Date(ms).toDateString() === new Date().toDateString();
+    return new Date(ms).toLocaleString('en-US', { ...(today ? {} : { weekday: 'short' }), hour: 'numeric', minute: '2-digit' });
+  };
+
+  // Only what is on or near the screen is asked for.
+  const near = new Set<Element>();
+  const figures = [...document.querySelectorAll<HTMLElement>('[data-picture]')];
+  const pictures = figures.map((figure) => {
+    const frame = figure.querySelector('.ops-pic')!;
+    const note = figure.querySelector('.ops-pic-note')!;
+    const time = figure.querySelector('.ops-pic-time')!;
+    return createPicture({
+      url: figure.dataset.picture!,
+      every: Number(figure.dataset.every) * 60_000,
+      load: (url: string, signal: AbortSignal) => new Promise((done, fail) => {
+        const img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        img.alt = figure.dataset.alt!;
+        img.onload = () => done(img);
+        img.onerror = fail;
+        signal.addEventListener('abort', () => { if (!img.complete) img.src = ''; fail(); });
+        img.src = url;
+      }),
+      render: ({ kind, at, picture }: { kind: string; at: number; picture: HTMLImageElement | null }) => {
+        if (!picture) note.textContent = kind === 'loading' ? 'Loading…' : 'No current picture. Use the link below.';
+        const next = picture ?? note;
+        if (frame.firstElementChild !== next) frame.replaceChildren(next);
+        time.textContent = !picture ? '' : `${kind === 'failed' ? 'Could not renew. ' : ''}Loaded ${clock(at)}`;
+      },
+    });
+  });
+
+  const tick = () => pictures.forEach((p, i) => p.tick(!document.hidden && near.has(figures[i])));
+  const watch = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) { if (isIntersecting) near.add(target); else near.delete(target); }
+    tick();
+  }, { rootMargin: '600px' });
+  figures.forEach((figure) => watch.observe(figure));
+  setInterval(tick, 5000);
+  document.addEventListener('visibilitychange', tick);
+</script>
