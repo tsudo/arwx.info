@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "test": "node --test tests/alerts.test.js",
+    "test": "node --test tests/alerts.test.js tests/pictures.test.js",
     "preview": "astro preview",
     "astro": "astro",
     "icons": "node scripts/build-icons.mjs"
