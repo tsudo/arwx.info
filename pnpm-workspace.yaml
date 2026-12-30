@@ -1,5 +1,6 @@
-# Overrides live here, not in package.json: Dependabot runs a newer pnpm that ignores them there.
+# Astro asks for svgo, but only its unused SVG optimizer needs it, and svgo holds css-what and domutils at
+# versions with security advisories. So it stays out. Add no version pins here: a pin keeps a package old after
+# Astro has moved on, and Dependabot then cannot update it.
+# This stands here, not in package.json: Dependabot runs a newer pnpm that ignores overrides there.
 overrides:
-  devalue: "^5.8.1"
   svgo: "-"
-  undici: "^8.12.2"
