@@ -1,0 +1,6 @@
+Contact: https://keithcrawford.me/connect#contact
+Expires: 2027-12-01T00:00:00.000Z
+Encryption: https://pages.keithcrawford.me/gpg-key
+Preferred-Languages: en
+Canonical: https://arwx.info/.well-known/security.txt
+Policy: https://github.com/tsudo/arwx.info/blob/main/SECURITY.md
