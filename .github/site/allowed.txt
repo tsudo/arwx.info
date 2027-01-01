@@ -1,0 +1,42 @@
+# What may come from the private copy into this public project. Anything else stops the whole version.
+# One per line: an exact path, or a folder with its endings. "stays" is left behind in the copy.
+# A new file under public/ needs a line here first. Only a merge in this project changes this list.
+.gitattributes
+.gitignore
+CODE_OF_CONDUCT.md
+CONTRIBUTING.md
+LICENSE
+README.md
+SECURITY.md
+astro.config.mjs
+package.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
+tsconfig.json
+brand/** svg
+scripts/** mjs
+src/** astro css js json
+src/content/plan-prompt.md
+tests/** js mjs
+public/.well-known/security.txt
+public/CNAME
+public/apple-touch-icon.png
+public/assets/arwx-logo.jpg
+public/assets/brand-source.jpg
+public/assets/brand/arwx-mark-1024.png
+public/assets/qrcode_kofi.png
+public/favicon-16.png
+public/favicon-32.png
+public/favicon-48.png
+public/favicon.ico
+public/icon-192.png
+public/icon-512.png
+public/icon-maskable-512.png
+public/logo-64.png
+public/og-image.png
+public/plan/card.pdf
+public/plan/plan.pdf
+public/robots.txt
+public/site.webmanifest
+stays .github/dependabot.yml
+stays CLAUDE.md
