@@ -1,4 +1,5 @@
 name: Deploy to GitHub Pages
+run-name: Not from the copy # fixed, so that a commit message can never look like a version from the copy
 
 # For what did not come through the copy: a push to main, or a start by hand. It always waits for the owner's tap.
 # No exception by who started it: a name is no proof of a tap. Approved versions go live from publish.yml.

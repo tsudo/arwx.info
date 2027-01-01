@@ -1,4 +1,5 @@
 name: Publish from the copy
+run-name: Site version ${{ inputs.version }} # the title at GitHub: the owner compares the number there
 
 # The one way from the private copy to this public project. Nothing passes before the owner approves the number.
 # The key that reads the copy is in the environment "copy" (this branch only). The approval is the environment "go-live".
