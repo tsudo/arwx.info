@@ -1,6 +1,7 @@
 name: Deploy to GitHub Pages
 
-# The build runs the site's code without any rights. Only the last job may publish, and it runs none of it.
+# For what did not come through the copy: a push to main, or a start by hand. It always waits for the owner's tap.
+# No exception by who started it: a name is no proof of a tap. Approved versions go live from publish.yml.
 on:
   push:
     branches: [main]
@@ -10,54 +11,20 @@ on:
 permissions: {}
 
 jobs:
-  # One version, one tap. publish.yml starts this after the owner's tap, as github-actions[bot].
-  # Anything else, a push or a start by hand, waits here for the owner.
   gate:
     name: Approve only if you know this change
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
-    environment: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && 'github-pages' || 'go-live' }}
+    environment: go-live
     steps:
-      - run: echo "May go on."
+      - run: echo "Approved"
 
-  build:
+  site:
     needs: gate
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions: {}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          version: 10.34.9
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22.24.0
-          package-manager-cache: false
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm test
-      - run: pnpm run build
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: dist
-          include-hidden-files: true # for .well-known/security.txt
-
-  deploy:
-    needs: build
-    concurrency: # here, so that a run waiting for a tap holds up no other
-      group: pages
-      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
-    runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+    uses: ./.github/workflows/site.yml
+    with:
+      commit: ${{ github.sha }} # the commit that waited, not the newest
