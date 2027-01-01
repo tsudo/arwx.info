@@ -1,10 +1,10 @@
+# Packages are updated in the private copy, where the site is worked on. Only the workflows are updated here.
 version: 2
 updates:
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    groups:
+      workflows:
+        patterns: ["*"]
