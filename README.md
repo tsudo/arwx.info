@@ -11,15 +11,15 @@ Static site providing weather preparedness information, severe weather resources
 ## Local Development
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 Preview at `http://localhost:4321`.
 
 ## Deployment
 
-Pushes to `main` trigger the GitHub Actions deploy workflow. The site is served from the `gh-pages` branch with HTTPS enforced.
+A new version waits for the owner's approval. Then GitHub Actions builds it and publishes it to GitHub Pages.
 
 ## License
 
