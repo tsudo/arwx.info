@@ -9,12 +9,20 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
+  # One version, one tap. publish.yml starts this after the owner's tap, as github-actions[bot].
+  # Anything else, a push or a start by hand, waits here for the owner.
+  gate:
+    name: Approve only if you know this change
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    environment: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && 'github-pages' || 'go-live' }}
+    steps:
+      - run: echo "May go on."
+
   build:
+    needs: gate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {}
@@ -39,6 +47,9 @@ jobs:
 
   deploy:
     needs: build
+    concurrency: # here, so that a run waiting for a tap holds up no other
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
